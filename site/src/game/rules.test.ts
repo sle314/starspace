@@ -75,12 +75,12 @@ describe("findConflicts", () => {
 
     const sameRegion = findConflicts(
       gridWith([
-        [0, 3],
-        [2, 4],
+        [0, 2],
+        [3, 0],
       ]),
       SMALL_REGIONS,
     );
-    expect(sameRegion[0]?.[3]).toBe(true);
+    expect(sameRegion[0]?.[2]).toBe(true);
 
     const fine = findConflicts(
       gridWith([

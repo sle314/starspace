@@ -35,7 +35,7 @@ describe("cellEdges", () => {
 
 describe("regionNumberCells", () => {
   it("picks each region's first cell in reading order", () => {
-    expect(regionNumberCells(SMALL_REGIONS)).toEqual(new Set(["0-0", "0-2", "1-1", "3-1", "4-3"]));
+    expect(regionNumberCells(SMALL_REGIONS)).toEqual(new Set(["0-0", "0-3", "0-4", "3-1", "3-4"]));
   });
 });
 
@@ -62,8 +62,8 @@ describe("boardView", () => {
     board = tapCell(tapCell(board, SMALL_REGIONS, 0, 0), SMALL_REGIONS, 0, 0);
     const view = boardView(puzzle, board, null, [0, 1], t);
     expect(view.cells).toHaveLength(25);
-    expect(view.cells[0]?.label).toBe("Row 1, column 1, region 1, star");
-    expect(view.cells[1]?.label).toBe("Row 1, column 2, region 1, ruled out");
+    expect(view.cells[0]?.label).toBe("Row 1, column 1, region 5, star");
+    expect(view.cells[1]?.label).toBe("Row 1, column 2, region 5, ruled out");
     expect(view.cells.filter((cell) => cell.tabIndex === 0)).toMatchObject([{ row: 0, col: 1 }]);
     expect(view.hintText).toBeNull();
   });
@@ -98,7 +98,7 @@ describe("boardView", () => {
     const view = boardView(puzzle, newBoard(5), hint, [0, 0], t);
     const named = view.cells.filter((cell) => cell.regionNamed);
     expect(named.every((cell) => cell.region === 2)).toBe(true);
-    expect(named.find((cell) => cell.regionNumber !== null)).toMatchObject({ row: 3, col: 1 });
+    expect(named.find((cell) => cell.regionNumber !== null)).toMatchObject({ row: 3, col: 4 });
     expect(view.hintText).toContain("region 3");
   });
 

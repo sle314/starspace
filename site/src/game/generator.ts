@@ -70,10 +70,39 @@ export function growRegions(size: number, stars: Position[], random: Random): nu
     }
   }
 
-  const minRegionSize = Math.max(3, Math.floor(size * 0.6));
+  return balanced(grid) ? grid : null;
+}
+
+/** False when a region is too small or too big, or too many regions lie in one row or column:
+ * either makes a dull puzzle. */
+function balanced(regions: number[][]): boolean {
+  const size = regions.length;
   const maxRegionSize = Math.ceil(size * 1.8);
-  if (regionSizes.some((count) => count < minRegionSize || count > maxRegionSize)) return null;
-  return tooManyFlatRegions(grid) ? null : grid;
+  return (
+    smallRegions(regions).length === 0 &&
+    regionSizes(regions).every((count) => count <= maxRegionSize) &&
+    !tooManyFlatRegions(regions)
+  );
+}
+
+function regionSizes(regions: number[][]): number[] {
+  const sizes = Array<number>(regions.length).fill(0);
+  for (const line of regions) {
+    for (const region of line) sizes[region] = (sizes[region] ?? 0) + 1;
+  }
+  return sizes;
+}
+
+/** The fewest cells a region may have. From 14 × 14 up, repairs can't keep regions that big
+ * within the step budget, so those grids settle for 4. */
+function minRegionSize(size: number): number {
+  return size >= 14 ? 4 : Math.max(3, Math.floor(size * 0.6));
+}
+
+/** The regions too small to make a good puzzle. */
+function smallRegions(regions: number[][]): number[] {
+  const min = minRegionSize(regions.length);
+  return regionSizes(regions).flatMap((count, region) => (count < min ? [region] : []));
 }
 
 /** A region within one row or column gives its star away too easily; big grids may keep a
@@ -93,32 +122,129 @@ function tooManyFlatRegions(regions: number[][]): boolean {
   return flat.length > allowed;
 }
 
-/** Moves one of `rival`'s star cells (one that isn't a star of the answer) into a
- * neighbouring region. Its old region then has no rival star, so the rival stops being a
- * solution, while every region keeps exactly one star of the answer. Any piece of the old
- * region cut off from its answer star moves along, so regions stay in one piece. False when
- * no rival star borders another region. */
-function breakRival(regions: number[][], answer: boolean[][], rival: Position[], random: Random) {
+/** A new layout where `rival` is no longer a solution, or null when no small change does it
+ * and leaves the layout balanced. One of its star cells (one that isn't a star of the answer)
+ * moves into a neighbouring region, so its old region has no rival star; when that leaves the
+ * old region too small, it takes up to `MAX_REFILLS` bordering cells back from its neighbours.
+ * Every region keeps exactly one star of the answer. */
+function breakRival(
+  regions: number[][],
+  answer: boolean[][],
+  rival: Position[],
+  random: Random,
+): number[][] | null {
   const size = regions.length;
+  const repairs = (layout: number[][]) =>
+    new Set(rival.map((star) => at(layout, ...star))).size < size && balanced(layout);
   const cells = rival.filter(([row, col]) => !at(answer, row, col));
   shuffle(cells, random);
   for (const cell of cells) {
     const from = at(regions, ...cell);
-    const targets = besideCells(size, cell)
-      .map((next) => at(regions, ...next))
-      .filter((next) => next !== from);
-    const to = targets[Math.floor(random() * targets.length)];
-    if (to === undefined) continue;
-    (regions[cell[0]] as number[])[cell[1]] = to;
-    const kept = reachable(regions, answerStarOf(regions, answer, from));
-    regions.forEach((line, row) => {
-      line.forEach((region, col) => {
-        if (region === from && !kept.has(row * size + col)) line[col] = to;
-      });
-    });
-    return true;
+    for (const to of neighbourRegions(regions, cell, random)) {
+      let layout = moveCell(regions, answer, cell, to);
+      if (repairs(layout)) return layout;
+      for (let refill = 0; refill < MAX_REFILLS; refill++) {
+        const options = refills(layout, answer, from, cell, random);
+        const repaired = options.find(repairs);
+        if (repaired) return repaired;
+        // Keep refilling only from neighbours that can spare the cell.
+        const spared = options.find((option) =>
+          smallRegions(option).every((region) => region === from),
+        );
+        if (!spared) break;
+        layout = spared;
+      }
+    }
   }
-  return false;
+  return null;
+}
+
+/** Every layout where `region` takes one bordering cell from a neighbour, in random order.
+ * `moved` and the answer's stars stay where they are. */
+function refills(
+  regions: number[][],
+  answer: boolean[][],
+  region: number,
+  moved: Position,
+  random: Random,
+): number[][][] {
+  return borderCells(regions, answer, region, moved, random).map((cell) =>
+    moveCell(regions, answer, cell, region),
+  );
+}
+
+/** The regions beside `cell` other than its own, in random order. */
+function neighbourRegions(regions: number[][], cell: Position, random: Random): number[] {
+  const own = at(regions, ...cell);
+  const found = new Set(besideCells(regions.length, cell).map((next) => at(regions, ...next)));
+  found.delete(own);
+  const list = [...found];
+  shuffle(list, random);
+  return list;
+}
+
+/** Cells outside `region` that border it, other than `except` and the answer's stars, in
+ * random order. */
+function borderCells(
+  regions: number[][],
+  answer: boolean[][],
+  region: number,
+  except: Position,
+  random: Random,
+): Position[] {
+  const size = regions.length;
+  const seen = new Set<number>([except[0] * size + except[1]]);
+  const found: Position[] = [];
+  regions.forEach((line, row) => {
+    line.forEach((value, col) => {
+      if (value !== region) return;
+      for (const next of besideCells(size, [row, col])) {
+        const id = next[0] * size + next[1];
+        if (seen.has(id) || at(regions, ...next) === region || at(answer, ...next)) continue;
+        seen.add(id);
+        found.push(next);
+      }
+    });
+  });
+  shuffle(found, random);
+  return found;
+}
+
+/** A layout and the other solution it still has. */
+interface RivalledLayout {
+  regions: number[][];
+  rival: Position[];
+}
+
+/** Breaks the newest rival on `path`; where no balanced change can, steps back and breaks the
+ * one before it another way. Null when the whole path is a dead end. */
+function nextLayout(
+  path: RivalledLayout[],
+  answer: boolean[][],
+  random: Random,
+): number[][] | null {
+  for (let step = path.at(-1); step; step = path.at(-1)) {
+    const next = breakRival(step.regions, answer, step.rival, random);
+    if (next) return next;
+    path.pop();
+  }
+  return null;
+}
+
+/** A copy of `regions` with `cell` given to region `to`, along with any piece of its old
+ * region the move cuts off from that region's answer star, so regions stay in one piece. */
+function moveCell(regions: number[][], answer: boolean[][], cell: Position, to: number) {
+  const size = regions.length;
+  const from = at(regions, ...cell);
+  const moved = regions.map((line) => [...line]);
+  (moved[cell[0]] as number[])[cell[1]] = to;
+  const kept = reachable(moved, answerStarOf(moved, answer, from));
+  moved.forEach((line, row) => {
+    line.forEach((region, col) => {
+      if (region === from && !kept.has(row * size + col)) line[col] = to;
+    });
+  });
+  return moved;
 }
 
 function answerStarOf(regions: number[][], answer: boolean[][], region: number): Position {
@@ -160,29 +286,35 @@ function relabel(regions: number[][], random: Random): number[][] {
 const STEPS_PER_CHECK = 200_000;
 const totalSteps = (size: number) => (size <= 12 ? 5_000_000 : 40_000_000);
 const MAX_LAYOUTS = 500;
+const MAX_REFILLS = 3;
 
 /** Makes a puzzle with exactly one solution; the same size and seed always give the same
- * puzzle. It picks an answer, grows regions around its stars, then reshapes the regions
- * until no other solution is left. Throws when the step budget runs out first. */
+ * puzzle. It picks an answer, grows regions around its stars, then reshapes the regions,
+ * keeping them balanced, until no other solution is left. Throws when the step budget runs
+ * out first. */
 export function generatePuzzle(size: number, seed: number): Puzzle {
   const random = seededRandom(seed);
   let budget = totalSteps(size);
 
   for (let layout = 0; layout < MAX_LAYOUTS && budget > 0; layout++) {
     const stars = randomStars(size, random);
-    const regions = growRegions(size, stars, random);
+    let regions = growRegions(size, stars, random);
     if (!regions) continue;
     const answer = solutionGrid(size, stars);
+    const path: RivalledLayout[] = [];
 
     for (let repair = 0; repair < size * size && budget > 0; repair++) {
-      const { solutions, steps, gaveUp } = solve(regions, Math.min(STEPS_PER_CHECK, budget));
+      const { solutions, steps } = solve(regions, Math.min(STEPS_PER_CHECK, budget));
       budget -= steps;
-      if (gaveUp) break;
       if (solutions.length === 1) {
         return { size, seed, regions: relabel(regions, random), solution: answer };
       }
       const rival = solutions.find((solution) => solution.some(([r, c]) => !at(answer, r, c)));
-      if (!rival || !breakRival(regions, answer, rival, random)) break;
+      // One too slow to check (`gaveUp`) has no rival listed, so it counts as a dead end.
+      if (rival) path.push({ regions, rival });
+      const next = nextLayout(path, answer, random);
+      if (!next) break;
+      regions = next;
     }
   }
   throw new Error("puzzle_generation_failed");

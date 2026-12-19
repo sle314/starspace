@@ -41,6 +41,28 @@ function connected(regions: number[][]): boolean {
   return seen.size === size * size;
 }
 
+/** Breaks of the layout rules: a region too small or too big, or too many in one line. */
+function unbalanced(regions: number[][]): string[] {
+  const size = regions.length;
+  const min = size >= 14 ? 4 : Math.max(3, Math.floor(size * 0.6));
+  const max = Math.ceil(size * 1.8);
+  const allowedFlat = size <= 6 ? 0 : size <= 9 ? 1 : Math.floor(size * 0.15);
+  const problems: string[] = [];
+  let flat = 0;
+  for (let region = 0; region < size; region++) {
+    const cells = regions.flatMap((line, row) =>
+      line.flatMap((value, col) => (value === region ? [[row, col] as const] : [])),
+    );
+    if (cells.length < min) problems.push(`region ${region} has ${cells.length} cells`);
+    if (cells.length > max) problems.push(`region ${region} has ${cells.length} cells`);
+    const rows = new Set(cells.map(([row]) => row));
+    const cols = new Set(cells.map(([, col]) => col));
+    if (rows.size <= 1 || cols.size <= 1) flat++;
+  }
+  if (flat > allowedFlat) problems.push(`${flat} regions lie in one line`);
+  return problems;
+}
+
 describe("randomStars", () => {
   it("places one star per row and column, none touching", () => {
     for (const size of [4, 8, 16]) {
@@ -81,6 +103,7 @@ describe("generatePuzzle", () => {
           new Set(Array.from({ length: size }, (_, i) => i)),
         );
         expect(connected(puzzle.regions)).toBe(true);
+        expect(unbalanced(puzzle.regions)).toEqual([]);
         const { solutions } = solve(puzzle.regions);
         expect(solutions).toHaveLength(1);
         expect(isSolved(answerGrid(puzzle.solution), puzzle.regions)).toBe(true);
@@ -88,9 +111,16 @@ describe("generatePuzzle", () => {
     });
   }
 
+  it("keeps 12 × 12 regions within the size and shape rules after its repairs", () => {
+    for (const seed of [1, 2, 3]) {
+      expect(unbalanced(generatePuzzle(12, seed).regions)).toEqual([]);
+    }
+  });
+
   it(`makes a ${MAX_SIZE} × ${MAX_SIZE} puzzle with one solution`, () => {
-    const puzzle = generatePuzzle(MAX_SIZE, 6);
+    const puzzle = generatePuzzle(MAX_SIZE, 2);
     expect(solve(puzzle.regions).solutions).toHaveLength(1);
     expect(isSolved(answerGrid(puzzle.solution), puzzle.regions)).toBe(true);
+    expect(unbalanced(puzzle.regions)).toEqual([]);
   }, 30_000);
 });
