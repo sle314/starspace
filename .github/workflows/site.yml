@@ -2,7 +2,13 @@ name: site
 
 on:
   pull_request:
-    paths: ["site/**", ".github/workflows/site.yml", ".github/workflows/deploy.yml"]
+    paths:
+      - "site/**"
+      - "scripts/**"
+      - ".node-version"
+      - "mise.toml"
+      - ".github/workflows/site.yml"
+      - ".github/workflows/deploy.yml"
   workflow_call:
   # Weekly too, so a dependency or runner change that breaks the checks shows up in quiet weeks.
   schedule:
