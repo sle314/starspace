@@ -12,8 +12,14 @@ are made in a web worker, so the page stays responsive while a large grid is gen
 
 ## Run it
 
-Requires Node 26 (`.node-version`), pnpm 12 (pinned in `site/package.json`; `corepack
-enable` provides it), Docker (for Semgrep) and uv (for prek, the git hook runner).
+Requires:
+
+- Node 26: with [mise](https://mise.jdx.dev), the committed `mise.toml` selects it in this
+  folder without any user config (`mise trust && mise install` once per checkout). CI and
+  Vercel read `.node-version`; change both together.
+- pnpm 12, pinned in `site/package.json`. Node 26 no longer bundles corepack, so
+  `npm install -g corepack && corepack enable` provides it.
+- Docker, for Semgrep, and uv, for prek, the git hook runner.
 
 ```sh
 cd site
