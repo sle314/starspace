@@ -117,10 +117,14 @@ describe("generatePuzzle", () => {
     }
   });
 
-  it(`makes a ${MAX_SIZE} × ${MAX_SIZE} puzzle with one solution`, () => {
-    const puzzle = generatePuzzle(MAX_SIZE, 2);
-    expect(solve(puzzle.regions).solutions).toHaveLength(1);
-    expect(isSolved(answerGrid(puzzle.solution), puzzle.regions)).toBe(true);
-    expect(unbalanced(puzzle.regions)).toEqual([]);
-  }, 30_000);
+  // Seeds that take a second or two each, so the test stays quick.
+  it(`makes ${MAX_SIZE} × ${MAX_SIZE} puzzles with one solution, within the rules`, () => {
+    for (const seed of [2, 4, 6, 10]) {
+      const puzzle = generatePuzzle(MAX_SIZE, seed);
+      expect(connected(puzzle.regions)).toBe(true);
+      expect(solve(puzzle.regions).solutions).toHaveLength(1);
+      expect(isSolved(answerGrid(puzzle.solution), puzzle.regions)).toBe(true);
+      expect(unbalanced(puzzle.regions)).toEqual([]);
+    }
+  }, 60_000);
 });

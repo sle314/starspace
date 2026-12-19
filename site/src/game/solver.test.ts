@@ -15,6 +15,13 @@ describe("solve", () => {
     expect(solve(rows).solutions).toHaveLength(2);
   });
 
+  it("lists more solutions when asked to", () => {
+    const rows = Array.from({ length: 6 }, (_, row) => Array<number>(6).fill(row));
+    const { solutions } = solve(rows, Number.POSITIVE_INFINITY, 5);
+    expect(solutions).toHaveLength(5);
+    expect(new Set(solutions.map((solution) => JSON.stringify(solution))).size).toBe(5);
+  });
+
   it("reports layouts with no solution", () => {
     // Region 0 fills two whole rows, so one of them can never get a star of its own.
     const regions = [

@@ -133,9 +133,7 @@ function breakRival(
   rival: Position[],
   random: Random,
 ): number[][] | null {
-  const size = regions.length;
-  const repairs = (layout: number[][]) =>
-    new Set(rival.map((star) => at(layout, ...star))).size < size && balanced(layout);
+  const repairs = (layout: number[][]) => !solves(layout, rival) && balanced(layout);
   const cells = rival.filter(([row, col]) => !at(answer, row, col));
   shuffle(cells, random);
   for (const cell of cells) {
@@ -157,6 +155,32 @@ function breakRival(
     }
   }
   return null;
+}
+
+/** True when `stars`, one per row and column and none touching, also has one per region. */
+function solves(regions: number[][], stars: Position[]): boolean {
+  return new Set(stars.map((star) => at(regions, ...star))).size === regions.length;
+}
+
+/** Breaks each of `rivals` that is still a solution of `regions`, one after another,
+ * recording each on `path` so a later dead end can step back to it. Stops at the first rival
+ * no balanced change breaks; the next check finds what is left. */
+function breakRivals(
+  regions: number[][],
+  rivals: Position[][],
+  path: RivalledLayout[],
+  answer: boolean[][],
+  random: Random,
+): number[][] {
+  let layout = regions;
+  for (const rival of rivals) {
+    if (!solves(layout, rival)) continue;
+    const next = breakRival(layout, answer, rival, random);
+    if (!next) break;
+    path.push({ regions: layout, rival });
+    layout = next;
+  }
+  return layout;
 }
 
 /** Every layout where `region` takes one bordering cell from a neighbour, in random order.
@@ -288,6 +312,15 @@ const totalSteps = (size: number) => (size <= 12 ? 5_000_000 : 40_000_000);
 const MAX_LAYOUTS = 500;
 const MAX_REFILLS = 3;
 
+/** From this size up, a fresh layout has hundreds of other solutions, too many to check for
+ * one at a time: each check lists many, and they are all broken before the next check. A
+ * layout whose checks run out of steps twice is also dropped for a fresh one, as it rarely
+ * comes good. Smaller grids keep one rival per check, which keeps their puzzles as they were. */
+const MANY_RIVALS_SIZE = 15;
+const solutionsPerCheck = (size: number) => (size >= MANY_RIVALS_SIZE ? 32 : 2);
+const slowChecksPerLayout = (size: number) =>
+  size >= MANY_RIVALS_SIZE ? 1 : Number.POSITIVE_INFINITY;
+
 /** Makes a puzzle with exactly one solution; the same size and seed always give the same
  * puzzle. It picks an answer, grows regions around its stars, then reshapes the regions,
  * keeping them balanced, until no other solution is left. Throws when the step budget runs
@@ -302,19 +335,25 @@ export function generatePuzzle(size: number, seed: number): Puzzle {
     if (!regions) continue;
     const answer = solutionGrid(size, stars);
     const path: RivalledLayout[] = [];
+    let slowChecks = 0;
 
     for (let repair = 0; repair < size * size && budget > 0; repair++) {
-      const { solutions, steps } = solve(regions, Math.min(STEPS_PER_CHECK, budget));
-      budget -= steps;
-      if (solutions.length === 1) {
+      const check = solve(regions, Math.min(STEPS_PER_CHECK, budget), solutionsPerCheck(size));
+      budget -= check.steps;
+      if (check.gaveUp) slowChecks++;
+      if (slowChecks > slowChecksPerLayout(size)) break;
+      if (check.solutions.length === 1) {
         return { size, seed, regions: relabel(regions, random), solution: answer };
       }
-      const rival = solutions.find((solution) => solution.some(([r, c]) => !at(answer, r, c)));
+      const [rival, ...others] = check.solutions.filter((solution) =>
+        solution.some(([r, c]) => !at(answer, r, c)),
+      );
+      // A small grid's check may also list a second rival; it is left for the next check.
       // One too slow to check (`gaveUp`) has no rival listed, so it counts as a dead end.
       if (rival) path.push({ regions, rival });
       const next = nextLayout(path, answer, random);
       if (!next) break;
-      regions = next;
+      regions = size >= MANY_RIVALS_SIZE ? breakRivals(next, others, path, answer, random) : next;
     }
   }
   throw new Error("puzzle_generation_failed");

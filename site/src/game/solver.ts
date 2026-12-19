@@ -1,7 +1,7 @@
 import { inGrid, makeGrid, type Position } from "@/game/puzzle";
 
 export interface Solutions {
-  /** Up to two solutions, each a star per row in row order. */
+  /** Up to `maxSolutions` solutions, each a star per row in row order. */
   solutions: Position[][];
   /** Search nodes visited, for budgeting. */
   steps: number;
@@ -9,12 +9,17 @@ export interface Solutions {
   gaveUp: boolean;
 }
 
-/** Finds up to two solutions of a region layout, giving up after `maxSteps` search nodes. A
- * step budget rather than a time limit, so a layout gets the same answer on any machine.
+/** Finds up to `maxSolutions` solutions of a region layout (two tell whether it has exactly
+ * one), giving up after `maxSteps` search nodes. A step budget rather than a time limit, so a
+ * layout gets the same answer on any machine.
  *
  * Each node fills in every forced star (a row, column or region with one open cell left),
  * then branches on the row, column or region with the fewest open cells. */
-export function solve(regions: number[][], maxSteps = Number.POSITIVE_INFINITY): Solutions {
+export function solve(
+  regions: number[][],
+  maxSteps = Number.POSITIVE_INFINITY,
+  maxSolutions = 2,
+): Solutions {
   const size = regions.length;
   const cellCount = size * size;
   // Units are the rows, then the columns, then the regions: lists of cell indexes.
@@ -82,7 +87,7 @@ export function solve(regions: number[][], maxSteps = Number.POSITIVE_INFINITY):
   }
 
   function search(open: Uint8Array, done: Uint8Array, stars: number[]): void {
-    if (gaveUp || solutions.length >= 2) return;
+    if (gaveUp || solutions.length >= maxSolutions) return;
     steps++;
     if (steps > maxSteps) {
       gaveUp = true;
@@ -117,7 +122,7 @@ export function solve(regions: number[][], maxSteps = Number.POSITIVE_INFINITY):
       search(nextOpen, nextDone, nextStars);
       // Later branches of this unit may assume this cell has no star.
       open[cell] = 0;
-      if (gaveUp || solutions.length >= 2) return;
+      if (gaveUp || solutions.length >= maxSolutions) return;
     }
   }
 
