@@ -61,6 +61,7 @@ describe("board", () => {
     expect(board.conflicts.flat().some(Boolean)).toBe(false);
     expect(tapCell(board, SMALL_REGIONS, 0, 0)).toBe(board);
     expect(undo(board, SMALL_REGIONS)).toBe(board);
+    expect(restart(board)).toBe(board);
   });
 
   it("flags two touching stars", () => {

@@ -67,6 +67,40 @@ test("a seeded puzzle can be solved, and survives a reload", async ({ page }) =>
   await expect(page).not.toHaveURL(/seed=2024$/);
 });
 
+test("a board can be played from the keyboard, with undo and start over", async ({ page }) => {
+  await page.goto("/?size=6&seed=2024");
+  await expect(cell(page, 1, 1)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(cell(page, 1, 2)).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  const target = cell(page, 2, 2);
+  await expect(target).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(target).toHaveAccessibleName(/, crossed out$/);
+  await page.keyboard.press("Space");
+  await expect(target).toHaveAccessibleName(/, star$/);
+  await page.keyboard.press("End");
+  await expect(cell(page, 2, 6)).toBeFocused();
+
+  // A cross and the star on top of it are one step back.
+  await page.getByRole("button", { name: messages.board.undo }).click();
+  await expect(target).toHaveAccessibleName(/, empty$/);
+
+  await target.press("Enter");
+  await target.press("Enter");
+  await expect(target).toHaveAccessibleName(/, star$/);
+  await page.getByRole("button", { name: messages.board.restart }).click();
+  await expect(target).toHaveAccessibleName(/, empty$/);
+  await page.getByRole("button", { name: messages.board.undo }).click();
+  await expect(target).toHaveAccessibleName(/, star$/);
+  await expect(page.getByText("7 moves")).toBeVisible();
+
+  // The site's name links to "/", which leaves the puzzle for the menu.
+  await page.getByRole("link", { name: messages.site.name }).click();
+  await expect(page.getByRole("heading", { name: messages.menu.title })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("the theme can be switched to dark", async ({ page }) => {
   await page.goto("/");
   const themeButton = page.getByRole("button", { name: /Change theme/ });

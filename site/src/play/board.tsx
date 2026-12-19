@@ -12,6 +12,7 @@ import {
   BoardTitle,
   CellButton,
   CellMark,
+  GeneratingIcon,
   HintMessage,
   HintText,
   NextPuzzleButton,
@@ -126,7 +127,8 @@ export function Board({
               disabled={generating}
               focusableWhenDisabled
             >
-              {t("next")}
+              {generating && <GeneratingIcon />}
+              {generating ? t("generating") : t("next")}
             </NextPuzzleButton>
           </SolvedOverlay>
         )}

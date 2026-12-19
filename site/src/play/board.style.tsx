@@ -1,4 +1,4 @@
-import { Lightbulb, Star, X } from "lucide-react";
+import { Lightbulb, LoaderCircle, Star, X } from "lucide-react";
 import type { ComponentProps, KeyboardEventHandler, ReactNode, Ref } from "react";
 import type { CellState } from "@/game/rules";
 import type { Edges } from "@/play/board.helpers";
@@ -82,7 +82,7 @@ export function BoardGrid({
     <fieldset
       aria-label={label}
       className={cn(
-        "m-0 grid w-full min-w-0 border-0 p-0 overflow-hidden rounded-xl shadow-lg ring-1 ring-foreground/10 transition-opacity duration-300 animate-in fade-in zoom-in-95",
+        "m-0 grid w-full min-w-0 border-0 p-0 overflow-hidden rounded-xl shadow-lg ring-1 ring-foreground/10 transition-opacity duration-300 animate-in fade-in zoom-in-95 motion-reduce:animate-none",
         COLUMNS[size],
         solved && "opacity-85",
       )}
@@ -192,7 +192,7 @@ export function CellMark({
       <Star
         aria-hidden="true"
         className={cn(
-          "size-2/3 fill-current drop-shadow-sm transition-transform duration-150 animate-in zoom-in-50 spin-in-45",
+          "size-2/3 fill-current drop-shadow-sm transition-transform duration-150 animate-in zoom-in-50 spin-in-45 motion-reduce:animate-none",
           conflict ? "text-destructive animate-shake" : "text-star",
           solved && "scale-110",
         )}
@@ -205,7 +205,7 @@ export function CellMark({
       aria-hidden="true"
       strokeWidth={2.5}
       className={cn(
-        "size-2/5 text-cross animate-in fade-in zoom-in-75 duration-100",
+        "size-2/5 text-cross animate-in fade-in zoom-in-75 duration-100 motion-reduce:animate-none",
         state === "auto-cross" && "opacity-60",
       )}
     />
@@ -238,7 +238,7 @@ export function SolvedStar() {
   return (
     <Star
       aria-hidden="true"
-      className="size-12 fill-current text-star drop-shadow-lg animate-in zoom-in-0 spin-in-180 duration-500"
+      className="size-12 fill-current text-star drop-shadow-lg animate-in zoom-in-0 spin-in-180 duration-500 motion-reduce:animate-none"
     />
   );
 }
@@ -248,6 +248,10 @@ export function NextPuzzleButton(props: Omit<ComponentProps<typeof Button>, "cla
   return (
     <Button {...props} className="aria-disabled:pointer-events-none aria-disabled:opacity-50" />
   );
+}
+
+export function GeneratingIcon() {
+  return <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />;
 }
 
 export function SolvedTitle({ children }: { children: string }) {

@@ -44,6 +44,7 @@
     "rules": "One star per row, column and colour. No touching.",
     "solved": "Solved",
     "next": "New puzzle",
+    "generating": "Making a puzzle…",
     "cell": "Row {row}, column {col}, region {region}, {state}",
     "cellHinted": "Row {row}, column {col}, region {region}, {state}, hinted",
     "state": {
