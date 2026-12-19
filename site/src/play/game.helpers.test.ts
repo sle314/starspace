@@ -10,10 +10,19 @@ describe("clampSize", () => {
 });
 
 describe("workerCount", () => {
-  it("uses one worker for small grids and more for big ones", () => {
+  it("uses one worker for small grids", () => {
     expect(workerCount(10, 16)).toBe(1);
+  });
+
+  it("races more workers on big grids the more cores there are", () => {
+    expect(workerCount(11, 1)).toBe(1);
+    expect(workerCount(11, 2)).toBe(1);
     expect(workerCount(11, 4)).toBe(2);
     expect(workerCount(16, 8)).toBe(3);
+  });
+
+  it("uses one worker when the machine doesn't say how many cores it has", () => {
+    expect(workerCount(16, undefined)).toBe(1);
   });
 });
 

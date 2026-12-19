@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { Puzzle } from "@/game/puzzle";
+import { MAX_SIZE, MIN_SIZE, type Puzzle } from "@/game/puzzle";
 import {
   clampSize,
   DEFAULT_SIZE,
@@ -29,6 +29,7 @@ export function useGame() {
     job.current?.cancel();
     setStatus("generating");
     const attempts = seed === null ? [randomSeed(), randomSeed()] : [seed];
+    // Extra workers try neighbouring seeds, so a requested seed gets one, to make that very puzzle.
     const workers = seed === null ? workerCount(puzzleSize, navigator.hardwareConcurrency) : 1;
     for (const attempt of attempts) {
       try {
@@ -70,8 +71,8 @@ export function useGame() {
     generating: status === "generating",
     failed: status === "failed",
     returnedToMenu,
-    canShrink: size > clampSize(size - 1),
-    canGrow: size < clampSize(size + 1),
+    canShrink: size > MIN_SIZE,
+    canGrow: size < MAX_SIZE,
     shrink: () => setSize((current) => clampSize(current - 1)),
     grow: () => setSize((current) => clampSize(current + 1)),
     start: () => void load(size, null),

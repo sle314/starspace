@@ -7,10 +7,11 @@ export function clampSize(size: number): number {
 }
 
 /** Big grids are slow to make, so several workers race on different seeds where the
- * machine has cores to spare. */
-export function workerCount(size: number, cores: number): number {
-  if (size < 11) return 1;
-  return cores >= 8 ? 3 : 2;
+ * machine has cores to spare; one that doesn't report its cores gets one worker. */
+export function workerCount(size: number, cores: number | undefined): number {
+  if (size < 11 || cores === undefined) return 1;
+  if (cores >= 8) return 3;
+  return cores >= 4 ? 2 : 1;
 }
 
 /** The address of a puzzle, so a reload or a shared link makes the same one again. */

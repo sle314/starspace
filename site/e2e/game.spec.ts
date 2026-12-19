@@ -35,6 +35,8 @@ test("a new puzzle can be made, and a cell cycles through cross, star and clear"
 
   await page.getByRole("button", { name: messages.board.back }).click();
   await expect(page.getByRole("heading", { name: messages.menu.title })).toBeVisible();
+  // The focused Back button is gone with the board, so the focus goes to Start.
+  await expect(page.getByRole("button", { name: messages.menu.start })).toBeFocused();
   await expect(page).toHaveURL(/\/$/);
 });
 

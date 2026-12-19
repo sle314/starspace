@@ -100,26 +100,28 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
-  /* Puzzle colours: a star, a crossed-out cell, and one fill per region (up to 16), with
-     lightness alternating so that similar hues still differ. */
+  /* Puzzle colours: a star, a crossed-out cell, and one fill per region (up to 16). The 16
+     hues are 22.5° apart; each region turns 67.5° from the last and alternates lightness, so any
+     two of the same lightness are at least 45° apart. Starting at 135° leaves the two hues
+     closest to the star (67.5°, 90°) to grids of 11 and up. */
   --star: oklch(0.7 0.17 70);
   --cross: oklch(0.3 0 0 / 55%);
-  --region-0: oklch(0.86 0.075 220);
-  --region-1: oklch(0.8 0.075 160);
-  --region-2: oklch(0.86 0.075 30);
-  --region-3: oklch(0.8 0.075 280);
-  --region-4: oklch(0.86 0.075 0);
-  --region-5: oklch(0.8 0.075 200);
-  --region-6: oklch(0.86 0.075 120);
-  --region-7: oklch(0.8 0.075 50);
-  --region-8: oklch(0.86 0.075 320);
-  --region-9: oklch(0.8 0.075 180);
-  --region-10: oklch(0.86 0.075 260);
-  --region-11: oklch(0.8 0.075 15);
-  --region-12: oklch(0.86 0.075 90);
-  --region-13: oklch(0.8 0.075 340);
-  --region-14: oklch(0.86 0.075 195);
-  --region-15: oklch(0.8 0.075 45);
+  --region-0: oklch(0.86 0.075 135);
+  --region-1: oklch(0.8 0.075 202.5);
+  --region-2: oklch(0.86 0.075 270);
+  --region-3: oklch(0.8 0.075 337.5);
+  --region-4: oklch(0.86 0.075 45);
+  --region-5: oklch(0.8 0.075 112.5);
+  --region-6: oklch(0.86 0.075 180);
+  --region-7: oklch(0.8 0.075 247.5);
+  --region-8: oklch(0.86 0.075 315);
+  --region-9: oklch(0.8 0.075 22.5);
+  --region-10: oklch(0.86 0.075 90);
+  --region-11: oklch(0.8 0.075 157.5);
+  --region-12: oklch(0.86 0.075 225);
+  --region-13: oklch(0.8 0.075 292.5);
+  --region-14: oklch(0.86 0.075 0);
+  --region-15: oklch(0.8 0.075 67.5);
 }
 
 .dark {
@@ -157,22 +159,22 @@
   --sidebar-ring: oklch(0.556 0 0);
   --star: oklch(0.86 0.17 90);
   --cross: oklch(1 0 0 / 60%);
-  --region-0: oklch(0.42 0.08 220);
-  --region-1: oklch(0.37 0.08 160);
-  --region-2: oklch(0.42 0.08 30);
-  --region-3: oklch(0.37 0.08 280);
-  --region-4: oklch(0.42 0.08 0);
-  --region-5: oklch(0.37 0.08 200);
-  --region-6: oklch(0.42 0.08 120);
-  --region-7: oklch(0.37 0.08 50);
-  --region-8: oklch(0.42 0.08 320);
-  --region-9: oklch(0.37 0.08 180);
-  --region-10: oklch(0.42 0.08 260);
-  --region-11: oklch(0.37 0.08 15);
-  --region-12: oklch(0.42 0.08 90);
-  --region-13: oklch(0.37 0.08 340);
-  --region-14: oklch(0.42 0.08 195);
-  --region-15: oklch(0.37 0.08 45);
+  --region-0: oklch(0.42 0.08 135);
+  --region-1: oklch(0.37 0.08 202.5);
+  --region-2: oklch(0.42 0.08 270);
+  --region-3: oklch(0.37 0.08 337.5);
+  --region-4: oklch(0.42 0.08 45);
+  --region-5: oklch(0.37 0.08 112.5);
+  --region-6: oklch(0.42 0.08 180);
+  --region-7: oklch(0.37 0.08 247.5);
+  --region-8: oklch(0.42 0.08 315);
+  --region-9: oklch(0.37 0.08 22.5);
+  --region-10: oklch(0.42 0.08 90);
+  --region-11: oklch(0.37 0.08 157.5);
+  --region-12: oklch(0.42 0.08 225);
+  --region-13: oklch(0.37 0.08 292.5);
+  --region-14: oklch(0.42 0.08 0);
+  --region-15: oklch(0.37 0.08 67.5);
 }
 
 @layer base {
