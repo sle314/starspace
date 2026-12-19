@@ -21,11 +21,13 @@ pnpm check                      # Biome, TypeScript, Vitest
 pnpm build && pnpm e2e          # Playwright, against a production build
 ```
 
-Commit hooks (prek: Biome, tsc) only format and lint; the tests, build and e2e run in CI,
-`scripts/check.sh` and the pre-push hook. Never skip a hook.
-`.claude/settings.json` blocks reading real `.env` files and `git push`; don't work around
-them, ask. After each edit, `.claude/hooks/lint-edited-file.py` formats and lints that file
-and hands back what it can't fix: fix it before moving on.
+Commit hooks (prek: Biome, tsc) only format, lint and type-check; the pre-push hook adds the
+tests and Semgrep; the build and e2e run in CI and `scripts/check.sh`. Never skip a hook.
+`.claude/settings.json` denies Claude's Read and Edit tools on real `.env` files and denies
+`git push`. A shell command can still read those files: the rule guards against accidents,
+it is not a wall. Don't work around it, ask. After each edit,
+`.claude/hooks/lint-edited-file.py` formats and lints that file and hands back what it can't
+fix: fix it before moving on.
 
 `site/AGENTS.md` is written by `next dev`; leave it as it is. This Next.js is newer than
 most training data: read `site/node_modules/next/dist/docs/` before using a Next API.
@@ -38,9 +40,16 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
 - Logic that can be a pure function is one, in a `.helpers.ts` file with unit tests beside it.
 - Comments and logging: read `docs/comment-style.md` before writing or editing code, every
   time. It is short, and it is the only place those rules are written down.
-- Every interface text in `site/messages/en.json` (ICU, next-intl; the Biome rule in
-  `site/lint/interface-text.grit` rejects literal words in JSX); light and dark themes;
-  pages work on phones; a loading state while a puzzle is generated.
+- Every interface text in `site/messages/en.json` (ICU, next-intl), except the `error`
+  namespace, which lives in `site/messages/en/error.json` so the root error page can import
+  it alone; the Biome rule in `site/lint/interface-text.grit` rejects literal words in JSX.
+  Biome skips `src/shared/ui`, so that rule never checks the primitives: move a new
+  primitive's literal texts (such as a screen-reader-only "Close") to messages by hand.
+- Light and dark themes; pages work on phones; a loading state while a puzzle is generated.
+- A component rendered in the browser that reads a message namespace needs it in
+  `CLIENT_NAMESPACES` (`site/src/i18n/index.ts`), or it gets no text there. A unit test
+  checks the files that start with `"use client"`; the board and menu don't, so their
+  namespaces are listed by hand.
 - The puzzle engine (`site/src/game`) is plain TypeScript with no React or browser APIs, so
   it runs in the web worker and in tests alike. Generation is seeded and deterministic: keep
   it that way (no `Math.random`, no clock-based limits), the e2e tests depend on it.
@@ -79,11 +88,13 @@ folder. For `panel-details.tsx`:
 
 `"use client"` stays on the component that has it. The `shared/ui` primitives count as
 style: use their `variant` and `size` directly, and wrap one in a style component as soon
-as it needs a class; library parts such as Base UI's `Popover.Popup` too. `cn` only joins
-classes and doesn't resolve Tailwind conflicts, so a class that sets what the primitive
-already sets (its width, gap, padding) may silently lose: size a primitive from a wrapping
-element instead, and check the result in the browser. Add primitives
-with `pnpm dlx shadcn@latest add <name>` (they land in `src/shared/ui`). Route files load
+as it needs a class; library parts such as Base UI's `Popover.Popup` too. Size a primitive
+from a wrapping element rather than a `className` on it, and check the result in the
+browser: `cn` does let a later class win a Tailwind conflict, but a primitive's classes
+often sit on inner parts a `className` can't reach (a slider's track and thumb), and its own
+classes are its design. Add primitives with `pnpm exec shadcn add <name>` (they land in
+`src/shared/ui`); delete a new primitive's `outline-none`, which hides the focus outline
+`globals.css` gives links and buttons. Route files load
 their data; their markup follows the same rule, in `<feature>/<route>-page.style.tsx`
 beside its view functions in `<route>-page.helpers.ts`, imported only by that route's files
 (`layout/root.style.tsx`, the root layout's, also serves the root error and not-found

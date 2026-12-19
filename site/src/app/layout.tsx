@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { clientMessages } from "@/i18n";
 import { RootBody, RootHtml, RootMain } from "@/layout/root.style";
 import { SiteHeader } from "@/layout/site-header";
 import { themeScript } from "@/layout/theme";
@@ -23,8 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  // Only the namespaces client components read are sent to the browser.
-  const { error, menu, board } = await getMessages();
+  const messages = clientMessages(await getMessages());
   return (
     <RootHtml sans={sans} mono={mono}>
       <head>
@@ -32,7 +32,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <RootBody>
-        <NextIntlClientProvider messages={{ error, menu, board }}>
+        <NextIntlClientProvider messages={messages}>
           <SiteHeader />
           <RootMain>{children}</RootMain>
         </NextIntlClientProvider>

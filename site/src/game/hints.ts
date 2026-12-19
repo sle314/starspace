@@ -1,7 +1,7 @@
 import { at, type Position, touches } from "@/game/puzzle";
 import { type CellState, starsOf } from "@/game/rules";
 
-/** Why a hint follows; each kind has a message under `hints` in messages/en.json. */
+/** Why a hint follows; each kind has a message under `board.hints` in messages/en.json. */
 export type HintKind =
   | "misplacedTouching"
   | "misplacedRow"

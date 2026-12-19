@@ -14,11 +14,6 @@
     "body": "There is nothing at this address.",
     "home": "Back to the start"
   },
-  "error": {
-    "title": "Something went wrong",
-    "body": "The page could not be loaded. Try again in a moment.",
-    "retry": "Try again"
-  },
   "menu": {
     "title": "Starspace",
     "tagline": "One star in every row, column and colour. No two stars touch.",
