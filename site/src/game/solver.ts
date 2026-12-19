@@ -1,4 +1,4 @@
-import { makeGrid, type Position } from "@/game/puzzle";
+import { inGrid, makeGrid, type Position } from "@/game/puzzle";
 
 export interface Solutions {
   /** Up to two solutions, each a star per row in row order. */
@@ -37,7 +37,7 @@ export function solve(regions: number[][], maxSteps = Number.POSITIVE_INFINITY):
       for (const other of units[unit] as number[]) ruled.add(other);
     for (let r = row - 1; r <= row + 1; r++) {
       for (let c = col - 1; c <= col + 1; c++) {
-        if (r >= 0 && r < size && c >= 0 && c < size) ruled.add(r * size + c);
+        if (inGrid(size, r, c)) ruled.add(r * size + c);
       }
     }
     ruled.delete(cell);
@@ -123,11 +123,6 @@ export function solve(regions: number[][], maxSteps = Number.POSITIVE_INFINITY):
 
   search(new Uint8Array(cellCount).fill(1), new Uint8Array(units.length), []);
   return gaveUp ? { solutions: [], steps, gaveUp } : { solutions, steps, gaveUp };
-}
-
-/** How many solutions a region layout has: 0, 1, or 2 meaning two or more. */
-export function countSolutions(regions: number[][]): number {
-  return solve(regions).solutions.length;
 }
 
 export function solutionGrid(size: number, stars: readonly Position[]): boolean[][] {

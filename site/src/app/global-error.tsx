@@ -9,6 +9,7 @@ import {
   ProblemText,
 } from "@/layout/root.style";
 import { themeScript } from "@/layout/theme";
+import { useGlobalError } from "@/layout/use-global-error";
 import messages from "../../messages/en.json";
 import "./globals.css";
 
@@ -17,6 +18,7 @@ import "./globals.css";
 const text = messages.error;
 
 export default function GlobalError({ retry }: { retry: () => void }) {
+  useGlobalError();
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>

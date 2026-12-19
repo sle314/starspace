@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
-import { countSolutions, solutionGrid, solve } from "@/game/solver";
+import { solutionGrid, solve } from "@/game/solver";
 
 describe("solve", () => {
   it("finds the one solution of a small layout", () => {
@@ -12,7 +12,7 @@ describe("solve", () => {
   it("stops at two solutions when there are many", () => {
     // Rows as regions: any valid star layout solves it.
     const rows = Array.from({ length: 6 }, (_, row) => Array<number>(6).fill(row));
-    expect(countSolutions(rows)).toBe(2);
+    expect(solve(rows).solutions).toHaveLength(2);
   });
 
   it("reports layouts with no solution", () => {
@@ -23,7 +23,7 @@ describe("solve", () => {
       [1, 1, 2, 2],
       [3, 3, 3, 3],
     ];
-    expect(countSolutions(regions)).toBe(0);
+    expect(solve(regions).solutions).toEqual([]);
   });
 
   it("gives up when the step budget runs out", () => {

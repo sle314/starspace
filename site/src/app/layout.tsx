@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { RootBody, RootHtml, RootMain } from "@/layout/root.style";
 import { SiteHeader } from "@/layout/site-header";
 import { themeScript } from "@/layout/theme";
-import { metadataBase } from "@/shared/canonical";
+import { metadataBase } from "@/shared/metadata-base";
 import "./globals.css";
 
 const sans = Geist({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
