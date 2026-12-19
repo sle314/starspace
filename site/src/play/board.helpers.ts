@@ -1,0 +1,75 @@
+import type { Board } from "@/game/board";
+import type { Hint, HintKind } from "@/game/hints";
+import { at, type Puzzle } from "@/game/puzzle";
+import type { CellState } from "@/game/rules";
+import type { Translate } from "@/i18n";
+
+/** Which sides of a cell border another region (or the grid's edge), drawn thicker. */
+export interface Edges {
+  top: boolean;
+  right: boolean;
+  bottom: boolean;
+  left: boolean;
+}
+
+export interface CellView {
+  key: string;
+  row: number;
+  col: number;
+  region: number;
+  edges: Edges;
+  state: CellState;
+  conflict: boolean;
+  hinted: boolean;
+  label: string;
+}
+
+type StateKey = "empty" | "cross" | "star" | "autoCross" | "conflict";
+export type BoardText = Translate<"cell" | `state.${StateKey}` | `hints.${HintKind}`>;
+
+const STATE_KEYS: Record<CellState, StateKey> = {
+  empty: "empty",
+  cross: "cross",
+  star: "star",
+  "auto-cross": "autoCross",
+};
+
+export function cellEdges(regions: number[][], row: number, col: number): Edges {
+  const region = at(regions, row, col);
+  const differs = (r: number, c: number) => regions[r]?.[c] !== region;
+  return {
+    top: differs(row - 1, col),
+    right: differs(row, col + 1),
+    bottom: differs(row + 1, col),
+    left: differs(row, col - 1),
+  };
+}
+
+/** Everything the board shows, worked out from the puzzle and the player's progress. */
+export function boardView(puzzle: Puzzle, board: Board, hint: Hint | null, t: BoardText) {
+  const cells: CellView[] = puzzle.regions.flatMap((line, row) =>
+    line.map((region, col) => {
+      const state = at(board.grid, row, col);
+      const conflict = at(board.conflicts, row, col);
+      const stateText = t(`state.${conflict ? "conflict" : STATE_KEYS[state]}`);
+      return {
+        key: `${row}-${col}`,
+        row,
+        col,
+        region,
+        edges: cellEdges(puzzle.regions, row, col),
+        state,
+        conflict,
+        hinted: hint?.row === row && hint.col === col,
+        label: t("cell", { row: row + 1, col: col + 1, state: stateText }),
+      };
+    }),
+  );
+  return {
+    size: puzzle.size,
+    cells,
+    solved: board.solved,
+    moves: board.moves,
+    hintText: hint ? t(`hints.${hint.kind}`, hint.values) : null,
+  };
+}

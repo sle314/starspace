@@ -1,0 +1,76 @@
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { Puzzle } from "@/game/puzzle";
+import {
+  clampSize,
+  DEFAULT_SIZE,
+  puzzleSearch,
+  requestedPuzzle,
+  workerCount,
+} from "@/play/game.helpers";
+import { CANCELLED, generateInWorkers, type PuzzleJob, randomSeed } from "@/play/puzzle-workers";
+
+type Status = "idle" | "generating" | "failed";
+
+export function useGame() {
+  const [size, setSize] = useState(DEFAULT_SIZE);
+  const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
+  const [status, setStatus] = useState<Status>("idle");
+  const job = useRef<PuzzleJob | null>(null);
+
+  /** Makes a puzzle; a random one gets a second try on a fresh seed, a requested one doesn't. */
+  const load = async (puzzleSize: number, seed: number | null) => {
+    job.current?.cancel();
+    setStatus("generating");
+    const attempts = seed === null ? [randomSeed(), randomSeed()] : [seed];
+    for (const attempt of attempts) {
+      const workers = seed === null ? workerCount(puzzleSize, navigator.hardwareConcurrency) : 1;
+      const current = generateInWorkers(puzzleSize, attempt, workers);
+      job.current = current;
+      try {
+        const made = await current.result;
+        setPuzzle(made);
+        setStatus("idle");
+        window.history.replaceState(null, "", puzzleSearch(made));
+        return;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (message === CANCELLED) return;
+        console.warn("puzzle_generation_failed", {
+          size: puzzleSize,
+          message,
+        });
+      }
+    }
+    setStatus("failed");
+  };
+
+  // Opens the puzzle the address names, if any, so a reload keeps the same puzzle.
+  const openRequested = useEffectEvent(() => {
+    const requested = requestedPuzzle(window.location.search);
+    if (!requested) return;
+    setSize(requested.size);
+    void load(requested.size, requested.seed);
+  });
+  useEffect(() => {
+    openRequested();
+    return () => job.current?.cancel();
+  }, []);
+
+  return {
+    size,
+    puzzle,
+    boardKey: puzzle ? puzzleSearch(puzzle) : "",
+    generating: status === "generating",
+    failed: status === "failed",
+    canShrink: size > clampSize(size - 1),
+    canGrow: size < clampSize(size + 1),
+    shrink: () => setSize((current) => clampSize(current - 1)),
+    grow: () => setSize((current) => clampSize(current + 1)),
+    start: () => load(size, null),
+    newPuzzle: () => load(puzzle?.size ?? size, null),
+    back: () => {
+      setPuzzle(null);
+      window.history.replaceState(null, "", window.location.pathname);
+    },
+  };
+}

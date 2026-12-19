@@ -1,0 +1,109 @@
+import { ArrowLeft, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { Puzzle } from "@/game/puzzle";
+import {
+  BoardActions,
+  BoardFrame,
+  BoardGrid,
+  BoardHeader,
+  BoardHeading,
+  BoardMoves,
+  BoardScreen,
+  BoardTitle,
+  CellButton,
+  CellMark,
+  HintMessage,
+  HintText,
+  RulesReminder,
+  SolvedOverlay,
+  SolvedStar,
+  SolvedTitle,
+} from "@/play/board.style";
+import { useBoard } from "@/play/use-board";
+import { Button } from "@/shared/ui/button";
+
+/** A puzzle in play, with its controls and the overlay shown once it is solved. */
+export function Board({
+  puzzle,
+  generating,
+  onBack,
+  onNewPuzzle,
+}: {
+  puzzle: Puzzle;
+  generating: boolean;
+  onBack: () => void;
+  onNewPuzzle: () => void;
+}) {
+  const t = useTranslations("board");
+  const { size, cells, solved, moves, hintText, tap, undo, reset, showHint } = useBoard(puzzle, t);
+  return (
+    <BoardScreen>
+      <BoardHeader>
+        <Button variant="secondary" size="icon" onClick={onBack} aria-label={t("back")}>
+          <ArrowLeft />
+        </Button>
+        <BoardHeading>
+          <BoardTitle>{t("title", { size })}</BoardTitle>
+          <BoardMoves>{t("moves", { count: moves })}</BoardMoves>
+        </BoardHeading>
+        <BoardActions>
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={showHint}
+            aria-label={t("hint")}
+            title={t("hint")}
+          >
+            <Lightbulb />
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={undo}
+            aria-label={t("undo")}
+            title={t("undo")}
+          >
+            <Undo2 />
+          </Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            onClick={reset}
+            aria-label={t("reset")}
+            title={t("reset")}
+          >
+            <RotateCcw />
+          </Button>
+        </BoardActions>
+      </BoardHeader>
+      <HintMessage>{hintText && <HintText>{hintText}</HintText>}</HintMessage>
+      <BoardFrame>
+        <BoardGrid size={size} solved={solved} label={t("grid")}>
+          {cells.map((cell) => (
+            <CellButton
+              key={cell.key}
+              region={cell.region}
+              edges={cell.edges}
+              hinted={cell.hinted}
+              solved={solved}
+              label={cell.label}
+              onClick={() => tap(cell.row, cell.col)}
+            >
+              <CellMark state={cell.state} conflict={cell.conflict} solved={solved} />
+            </CellButton>
+          ))}
+        </BoardGrid>
+        {solved && (
+          <SolvedOverlay>
+            <SolvedStar />
+            <SolvedTitle>{t("solved")}</SolvedTitle>
+            <Button onClick={onNewPuzzle} disabled={generating}>
+              {t("next")}
+            </Button>
+          </SolvedOverlay>
+        )}
+      </BoardFrame>
+      <RulesReminder>{t("rules")}</RulesReminder>
+    </BoardScreen>
+  );
+}

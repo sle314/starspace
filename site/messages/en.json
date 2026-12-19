@@ -1,0 +1,76 @@
+{
+  "site": {
+    "name": "Starspace",
+    "description": "A logic puzzle: put one star in every row, column and coloured region, with no two stars touching."
+  },
+  "theme": {
+    "toggle": "Change theme: {current}",
+    "system": "System theme",
+    "light": "Light theme",
+    "dark": "Dark theme"
+  },
+  "notFound": {
+    "title": "Not found",
+    "body": "There is nothing at this address.",
+    "home": "Back to the start"
+  },
+  "error": {
+    "title": "Something went wrong",
+    "body": "The page could not be loaded. Try again in a moment.",
+    "retry": "Try again"
+  },
+  "menu": {
+    "title": "Starspace",
+    "tagline": "One star in every row, column and colour. No two stars touch.",
+    "size": "Grid size",
+    "sizeValue": "{size} × {size}",
+    "smaller": "Smaller grid",
+    "larger": "Larger grid",
+    "start": "New puzzle",
+    "generating": "Making a puzzle…",
+    "failed": "No puzzle could be made this time. Try again.",
+    "tapOnce": "Tap once: cross",
+    "tapTwice": "Twice: star",
+    "tapThrice": "Three times: clear"
+  },
+  "board": {
+    "title": "{size} × {size}",
+    "moves": "{count, plural, =0 {No moves yet} one {# move} other {# moves}}",
+    "back": "Back to the menu",
+    "hint": "Hint",
+    "undo": "Undo",
+    "reset": "Start over",
+    "grid": "Puzzle grid",
+    "rules": "One star per row, column and colour. No touching.",
+    "solved": "Solved",
+    "next": "New puzzle",
+    "cell": "Row {row}, column {col}, {state}",
+    "state": {
+      "empty": "empty",
+      "cross": "crossed out",
+      "star": "star",
+      "autoCross": "ruled out",
+      "conflict": "star breaking a rule"
+    },
+    "hints": {
+      "misplacedTouching": "The star in row {row}, column {col} is in the wrong place: it touches the star in row {otherRow}, column {otherCol}. Try removing it.",
+      "misplacedRow": "The star in row {row}, column {col} is in the wrong place: row {row} already has another star. Try removing it.",
+      "misplacedColumn": "The star in row {row}, column {col} is in the wrong place: column {col} already has another star. Try removing it.",
+      "misplacedRegion": "The star in row {row}, column {col} is in the wrong place: its colour already has another star. Try removing it.",
+      "misplaced": "The star in row {row}, column {col} isn't part of the solution. Try removing it.",
+      "touchesStar": "This cell touches the star in row {starRow}, column {starCol}. Stars can't touch, so cross it out.",
+      "rowDone": "Row {row} already has its star, so every other cell in it can be crossed out.",
+      "columnDone": "Column {col} already has its star, so every other cell in it can be crossed out.",
+      "regionDone": "This colour already has its star, so cross out the rest of it.",
+      "wouldEmptyRow": "A star here would leave row {blockedRow} with nowhere for its star. Cross it out.",
+      "wouldEmptyColumn": "A star here would leave column {blockedCol} with nowhere for its star. Cross it out.",
+      "wouldEmptyRegion": "A star here would leave another colour with nowhere for its star. Cross it out.",
+      "onlyCellInRow": "Row {row} has one cell left where a star can go, in column {col}. Put a star there.",
+      "onlyCellInColumn": "Column {col} has one cell left where a star can go, in row {row}. Put a star there.",
+      "onlyCellInRegion": "This colour has one cell left where a star can go. Put a star there.",
+      "regionInRow": "One colour can only have its star in row {row}, so the row's other cells can be crossed out.",
+      "regionInColumn": "One colour can only have its star in column {col}, so the column's other cells can be crossed out.",
+      "reveal": "Try a star in row {row}, column {col}: it's part of the solution."
+    }
+  }
+}

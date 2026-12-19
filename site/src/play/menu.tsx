@@ -1,0 +1,85 @@
+import { Minus, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
+import {
+  ControlsHelp,
+  ControlsHelpItem,
+  MenuBox,
+  MenuControls,
+  MenuHeading,
+  MenuStatus,
+  MenuTagline,
+  MenuTitle,
+  SizeLabel,
+  SizeRow,
+  SizeStepper,
+  SizeValue,
+  StartIcon,
+} from "@/play/menu.style";
+import { Button } from "@/shared/ui/button";
+
+/** The start screen: pick a grid size and make a puzzle. */
+export function Menu({
+  size,
+  canShrink,
+  canGrow,
+  generating,
+  failed,
+  onShrink,
+  onGrow,
+  onStart,
+}: {
+  size: number;
+  canShrink: boolean;
+  canGrow: boolean;
+  generating: boolean;
+  failed: boolean;
+  onShrink: () => void;
+  onGrow: () => void;
+  onStart: () => void;
+}) {
+  const t = useTranslations("menu");
+  return (
+    <MenuBox>
+      <MenuHeading>
+        <MenuTitle>{t("title")}</MenuTitle>
+        <MenuTagline>{t("tagline")}</MenuTagline>
+      </MenuHeading>
+      <MenuControls>
+        <SizeRow>
+          <SizeLabel>{t("size")}</SizeLabel>
+          <SizeStepper>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onShrink}
+              disabled={!canShrink || generating}
+              aria-label={t("smaller")}
+            >
+              <Minus />
+            </Button>
+            <SizeValue>{t("sizeValue", { size })}</SizeValue>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onGrow}
+              disabled={!canGrow || generating}
+              aria-label={t("larger")}
+            >
+              <Plus />
+            </Button>
+          </SizeStepper>
+        </SizeRow>
+        <Button size="lg" onClick={onStart} disabled={generating}>
+          <StartIcon generating={generating} />
+          {generating ? t("generating") : t("start")}
+        </Button>
+        <MenuStatus>{failed && t("failed")}</MenuStatus>
+      </MenuControls>
+      <ControlsHelp>
+        <ControlsHelpItem>{t("tapOnce")}</ControlsHelpItem>
+        <ControlsHelpItem>{t("tapTwice")}</ControlsHelpItem>
+        <ControlsHelpItem>{t("tapThrice")}</ControlsHelpItem>
+      </ControlsHelp>
+    </MenuBox>
+  );
+}

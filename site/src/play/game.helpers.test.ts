@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { clampSize, puzzleSearch, requestedPuzzle, workerCount } from "@/play/game.helpers";
+
+describe("clampSize", () => {
+  it("keeps sizes between 4 and 16", () => {
+    expect(clampSize(3)).toBe(4);
+    expect(clampSize(9)).toBe(9);
+    expect(clampSize(17)).toBe(16);
+  });
+});
+
+describe("workerCount", () => {
+  it("uses one worker for small grids and more for big ones", () => {
+    expect(workerCount(10, 16)).toBe(1);
+    expect(workerCount(11, 4)).toBe(2);
+    expect(workerCount(16, 8)).toBe(3);
+  });
+});
+
+describe("puzzle addresses", () => {
+  it("round-trips a size and seed", () => {
+    const search = puzzleSearch({ size: 7, seed: 4_000_000_000 });
+    expect(search).toBe("?size=7&seed=4000000000");
+    expect(requestedPuzzle(search)).toEqual({ size: 7, seed: 4_000_000_000 });
+  });
+
+  it("ignores missing or out-of-range values", () => {
+    expect(requestedPuzzle("")).toBeNull();
+    expect(requestedPuzzle("?size=5")).toBeNull();
+    expect(requestedPuzzle("?size=30&seed=1")).toBeNull();
+    expect(requestedPuzzle("?size=5&seed=-1")).toBeNull();
+    expect(requestedPuzzle("?size=5&seed=1.5")).toBeNull();
+    expect(requestedPuzzle("?size=five&seed=1")).toBeNull();
+  });
+});

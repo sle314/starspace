@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { newBoard, tapCell, undo } from "@/game/board";
+import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
+
+describe("board", () => {
+  it("cycles a cell through cross, star and empty", () => {
+    let board = newBoard(5);
+    board = tapCell(board, SMALL_REGIONS, 0, 0);
+    expect(board.grid[0]?.[0]).toBe("cross");
+    board = tapCell(board, SMALL_REGIONS, 0, 0);
+    expect(board.grid[0]?.[0]).toBe("star");
+    expect(board.grid[0]?.[1]).toBe("auto-cross");
+    board = tapCell(board, SMALL_REGIONS, 0, 0);
+    expect(board.grid[0]?.[0]).toBe("empty");
+    expect(board.grid[0]?.[1]).toBe("empty");
+    expect(board.moves).toBe(3);
+  });
+
+  it("undoes a star in one step, back to before its cross", () => {
+    let board = tapCell(newBoard(5), SMALL_REGIONS, 2, 2);
+    board = tapCell(board, SMALL_REGIONS, 2, 2);
+    board = undo(board, SMALL_REGIONS);
+    expect(board.grid.flat().every((state) => state === "empty")).toBe(true);
+  });
+
+  it("marks conflicts and detects the solved state", () => {
+    let board = newBoard(5);
+    for (const [row, col] of SMALL_STARS) {
+      board = tapCell(tapCell(board, SMALL_REGIONS, row, col), SMALL_REGIONS, row, col);
+    }
+    expect(board.solved).toBe(true);
+    expect(board.conflicts.flat().some(Boolean)).toBe(false);
+    expect(tapCell(board, SMALL_REGIONS, 0, 0)).toBe(board);
+    expect(undo(board, SMALL_REGIONS)).toBe(board);
+  });
+
+  it("flags two touching stars", () => {
+    let board = newBoard(5);
+    for (const [row, col] of [
+      [0, 0],
+      [1, 1],
+    ] as const) {
+      board = tapCell(tapCell(board, SMALL_REGIONS, row, col), SMALL_REGIONS, row, col);
+    }
+    expect(board.conflicts[0]?.[0]).toBe(true);
+    expect(board.conflicts[1]?.[1]).toBe(true);
+  });
+});

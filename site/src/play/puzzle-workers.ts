@@ -1,0 +1,56 @@
+import type { GenerateRequest, GenerateResponse } from "@/game/generator-messages";
+import type { Puzzle } from "@/game/puzzle";
+
+/** The error message of a job that was cancelled, which is not a failure. */
+export const CANCELLED = "puzzle_generation_cancelled";
+
+export interface PuzzleJob {
+  /** The first puzzle any worker makes; rejects when all of them fail. */
+  result: Promise<Puzzle>;
+  cancel: () => void;
+}
+
+/** Generates a puzzle in `count` web workers at once, worker `i` on seed `seed + i`. */
+export function generateInWorkers(size: number, seed: number, count: number): PuzzleJob {
+  const workers = Array.from(
+    { length: count },
+    () => new Worker(new URL("../game/generator.worker.ts", import.meta.url), { type: "module" }),
+  );
+  const stop = () => {
+    for (const worker of workers) worker.terminate();
+  };
+  let cancel = stop;
+
+  const result = new Promise<Puzzle>((resolve, reject) => {
+    let failures = 0;
+    const fail = (message: string) => {
+      failures++;
+      if (failures === count) {
+        stop();
+        reject(new Error(message));
+      }
+    };
+    cancel = () => {
+      stop();
+      reject(new Error(CANCELLED));
+    };
+    workers.forEach((worker, index) => {
+      worker.onmessage = (event: MessageEvent<GenerateResponse>) => {
+        if (event.data.type === "success") {
+          stop();
+          resolve(event.data.puzzle);
+        } else {
+          fail(event.data.message);
+        }
+      };
+      worker.onerror = (event) => fail(event.message);
+      const request: GenerateRequest = { size, seed: (seed + index) >>> 0 };
+      worker.postMessage(request);
+    });
+  });
+  return { result, cancel: () => cancel() };
+}
+
+export function randomSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+}
