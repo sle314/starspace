@@ -13,7 +13,6 @@ import {
   SizeRow,
   SizeStepper,
   SizeValue,
-  StartButton,
   StartIcon,
 } from "@/play/menu.style";
 import { useMenu } from "@/play/use-menu";
@@ -75,7 +74,7 @@ export function Menu({
             </Button>
           </SizeStepper>
         </SizeRow>
-        <StartButton
+        <Button
           ref={startButton}
           size="lg"
           onClick={onStart}
@@ -84,7 +83,7 @@ export function Menu({
         >
           <StartIcon generating={generating} />
           {generating ? t("generating") : t("start")}
-        </StartButton>
+        </Button>
         <MenuStatus>{failed && t("failed")}</MenuStatus>
       </MenuControls>
       <ControlsHelp>

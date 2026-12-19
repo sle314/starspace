@@ -15,7 +15,6 @@ import {
   GeneratingIcon,
   HintMessage,
   HintText,
-  NextPuzzleButton,
   RegionNumber,
   RulesReminder,
   SolvedAnnouncement,
@@ -121,7 +120,7 @@ export function Board({
           <SolvedOverlay>
             <SolvedStar />
             <SolvedTitle>{t("solved")}</SolvedTitle>
-            <NextPuzzleButton
+            <Button
               ref={nextButton}
               onClick={onNewPuzzle}
               disabled={generating}
@@ -129,7 +128,7 @@ export function Board({
             >
               {generating && <GeneratingIcon />}
               {generating ? t("generating") : t("next")}
-            </NextPuzzleButton>
+            </Button>
           </SolvedOverlay>
         )}
       </BoardFrame>

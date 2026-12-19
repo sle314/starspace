@@ -1,8 +1,7 @@
 import { Lightbulb, LoaderCircle, Star, X } from "lucide-react";
-import type { ComponentProps, KeyboardEventHandler, ReactNode, Ref } from "react";
+import type { KeyboardEventHandler, ReactNode, Ref } from "react";
 import type { CellState } from "@/game/rules";
 import type { Edges } from "@/play/board.helpers";
-import { Button } from "@/shared/ui/button";
 import { cn } from "@/shared/utils";
 
 export function BoardScreen({ children }: { children: ReactNode }) {
@@ -240,13 +239,6 @@ export function SolvedStar() {
       aria-hidden="true"
       className="size-12 fill-current text-star drop-shadow-lg animate-in zoom-in-0 spin-in-180 duration-500 motion-reduce:animate-none"
     />
-  );
-}
-
-/** Focusable while disabled, which drops the `disabled` attribute Button's dimming keys on. */
-export function NextPuzzleButton(props: Omit<ComponentProps<typeof Button>, "className">) {
-  return (
-    <Button {...props} className="aria-disabled:pointer-events-none aria-disabled:opacity-50" />
   );
 }
 

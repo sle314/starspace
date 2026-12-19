@@ -1,13 +1,5 @@
 import { LoaderCircle, Star } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
-import { Button } from "@/shared/ui/button";
-
-/** Focusable while disabled, which drops the `disabled` attribute Button's dimming keys on. */
-export function StartButton(props: Omit<ComponentProps<typeof Button>, "className">) {
-  return (
-    <Button {...props} className="aria-disabled:pointer-events-none aria-disabled:opacity-50" />
-  );
-}
+import type { ReactNode } from "react";
 
 export function MenuBox({ children }: { children: ReactNode }) {
   return (
