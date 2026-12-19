@@ -12,7 +12,7 @@ are made in a web worker, so the page stays responsive while a large grid is gen
 
 ## Run it
 
-Requires Node 24 (`.node-version`), pnpm 12 (pinned in `site/package.json`; `corepack
+Requires Node 26 (`.node-version`), pnpm 12 (pinned in `site/package.json`; `corepack
 enable` provides it), Docker (for Semgrep) and uv (for prek, the git hook runner).
 
 ```sh
