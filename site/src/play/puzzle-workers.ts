@@ -12,13 +12,20 @@ export interface PuzzleJob {
 
 /** Generates a puzzle in `count` web workers at once, worker `i` on seed `seed + i`. */
 export function generateInWorkers(size: number, seed: number, count: number): PuzzleJob {
-  const workers = Array.from(
-    { length: count },
-    () => new Worker(new URL("../game/generator.worker.ts", import.meta.url), { type: "module" }),
-  );
+  const workers: Worker[] = [];
   const stop = () => {
     for (const worker of workers) worker.terminate();
   };
+  try {
+    for (let i = 0; i < count; i++) {
+      workers.push(
+        new Worker(new URL("../game/generator.worker.ts", import.meta.url), { type: "module" }),
+      );
+    }
+  } catch (error) {
+    stop();
+    throw error;
+  }
   let cancel = stop;
 
   const result = new Promise<Puzzle>((resolve, reject) => {

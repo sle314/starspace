@@ -29,8 +29,8 @@ export function useGame() {
     job.current?.cancel();
     setStatus("generating");
     const attempts = seed === null ? [randomSeed(), randomSeed()] : [seed];
+    const workers = seed === null ? workerCount(puzzleSize, navigator.hardwareConcurrency) : 1;
     for (const attempt of attempts) {
-      const workers = seed === null ? workerCount(puzzleSize, navigator.hardwareConcurrency) : 1;
       try {
         // Inside the try: a browser that can't start a worker throws here.
         const current = generateInWorkers(puzzleSize, attempt, workers);
@@ -74,8 +74,8 @@ export function useGame() {
     canGrow: size < clampSize(size + 1),
     shrink: () => setSize((current) => clampSize(current - 1)),
     grow: () => setSize((current) => clampSize(current + 1)),
-    start: () => load(size, null),
-    newPuzzle: () => load(puzzle?.size ?? size, null),
+    start: () => void load(size, null),
+    newPuzzle: () => void load(puzzle?.size ?? size, null),
     back: () => {
       job.current?.cancel();
       setStatus("idle");

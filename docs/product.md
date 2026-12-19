@@ -16,8 +16,10 @@ with no account and nothing to install.
 - Tap a cell once to cross it out, a second time to place a star, a third time to clear it.
 - Placing a star greys out every cell it rules out: its row, column, region and neighbours.
 - Stars that break a rule are marked in red.
-- Hint shows the next step and why it follows; Undo takes back a move; Reset starts the
-  same puzzle again.
+- Hint shows the next step and why it follows, naming rows, columns and regions; each
+  region's number is drawn in its first cell. Undo takes back a move; Start over clears the
+  board, as a move Undo can take back too.
+- On a keyboard, the arrow keys (and Home and End) move between cells; Enter or Space taps one.
 - Grids from 4×4 to 16×16. Bigger grids are harder and take longer to make.
 - Each puzzle is made from a seed, which the address keeps (`?size=8&seed=…`), so a reload
   or a shared link gives the same puzzle.

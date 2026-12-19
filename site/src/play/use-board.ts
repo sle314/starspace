@@ -6,7 +6,7 @@ import { type BoardText, boardView, cellKey, focusTarget } from "@/play/board.he
 
 const HINT_SHOWN_MS = 6000;
 
-type Action = { type: "tap"; row: number; col: number } | { type: "undo" } | { type: "reset" };
+type Action = { type: "tap"; row: number; col: number } | { type: "undo" } | { type: "restart" };
 
 export function useBoard(puzzle: Puzzle, t: BoardText) {
   const [board, dispatch] = useReducer(
@@ -65,7 +65,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
       act({ type: "tap", row, col });
     },
     undo: () => act({ type: "undo" }),
-    reset: () => act({ type: "reset" }),
+    restart: () => act({ type: "restart" }),
     showHint: () => {
       if (board.solved) return;
       setHint(getHint(board.grid, puzzle.solution, puzzle.regions));

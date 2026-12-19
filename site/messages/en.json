@@ -39,7 +39,7 @@
     "back": "Back to the menu",
     "hint": "Hint",
     "undo": "Undo",
-    "reset": "Start over",
+    "restart": "Start over",
     "grid": "Puzzle grid",
     "rules": "One star per row, column and colour. No touching.",
     "solved": "Solved",

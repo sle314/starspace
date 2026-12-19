@@ -14,6 +14,7 @@ import {
   CellMark,
   HintMessage,
   HintText,
+  NextPuzzleButton,
   RegionNumber,
   RulesReminder,
   SolvedAnnouncement,
@@ -49,7 +50,7 @@ export function Board({
     moveFocus,
     tap,
     undo,
-    reset,
+    restart,
     showHint,
   } = useBoard(puzzle, t);
   return (
@@ -84,9 +85,9 @@ export function Board({
           <Button
             variant="secondary"
             size="icon"
-            onClick={reset}
-            aria-label={t("reset")}
-            title={t("reset")}
+            onClick={restart}
+            aria-label={t("restart")}
+            title={t("restart")}
           >
             <RotateCcw />
           </Button>
@@ -119,14 +120,14 @@ export function Board({
           <SolvedOverlay>
             <SolvedStar />
             <SolvedTitle>{t("solved")}</SolvedTitle>
-            <Button
+            <NextPuzzleButton
               ref={nextButton}
               onClick={onNewPuzzle}
               disabled={generating}
               focusableWhenDisabled
             >
               {t("next")}
-            </Button>
+            </NextPuzzleButton>
           </SolvedOverlay>
         )}
       </BoardFrame>
