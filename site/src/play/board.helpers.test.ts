@@ -5,13 +5,7 @@ import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
 import type { HintKind } from "@/game/hints";
 import { getHint } from "@/game/hints";
 import { solutionGrid } from "@/game/solver";
-import {
-  boardView,
-  cellEdges,
-  focusTarget,
-  gridCorner,
-  regionNumberCells,
-} from "@/play/board.helpers";
+import { boardView, cellEdges, focusTarget, gridCorner } from "@/play/board.helpers";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages, namespace: "board" });
@@ -47,12 +41,6 @@ describe("gridCorner", () => {
     expect(gridCorner(4, 4, 5)).toBe("bottom-right");
     expect(gridCorner(0, 2, 5)).toBeNull();
     expect(gridCorner(2, 0, 5)).toBeNull();
-  });
-});
-
-describe("regionNumberCells", () => {
-  it("picks each region's first cell in reading order", () => {
-    expect(regionNumberCells(SMALL_REGIONS)).toEqual(new Set(["0-0", "0-3", "0-4", "3-1", "3-4"]));
   });
 });
 
@@ -101,10 +89,10 @@ describe("boardView", () => {
       col: 1,
       label: "Row 2, column 2, region 4, star breaking a rule, hinted",
     });
-    expect(view.cells.filter((cell) => cell.regionNumber !== null)).toHaveLength(5);
+    expect(view.cells.some((cell) => cell.inNamedRegion)).toBe(false);
   });
 
-  it("marks the number of the region a hint names", () => {
+  it("highlights every cell of the region a hint names", () => {
     const hint = {
       row: 0,
       col: 1,
@@ -113,10 +101,11 @@ describe("boardView", () => {
       values: { row: 1, col: 2, blockedRegion: 3 },
     } as const;
     const view = boardView(puzzle, newBoard(5), hint, [0, 0], t);
-    const named = view.cells.filter((cell) => cell.regionNamed);
-    expect(named.every((cell) => cell.region === 2)).toBe(true);
-    expect(named.find((cell) => cell.regionNumber !== null)).toMatchObject({ row: 3, col: 4 });
-    expect(view.hintText).toContain("region 3");
+    const named = view.cells.filter((cell) => cell.inNamedRegion);
+    expect(named.map((cell) => cell.key)).toEqual(
+      view.cells.filter((cell) => cell.region === 2).map((cell) => cell.key),
+    );
+    expect(view.hintText).toContain("the highlighted region (region 3)");
   });
 
   it("has a message for every kind of hint", () => {

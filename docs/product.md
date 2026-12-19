@@ -16,8 +16,9 @@ with no account and nothing to install.
 - Tap a cell once to cross it out, a second time to place a star, a third time to clear it.
 - Placing a star greys out every cell it rules out: its row, column, region and neighbours.
 - Stars that break a rule are marked in red.
-- Hint shows the next step and why it follows, naming rows, columns and regions; each
-  region's number is drawn in its first cell. When it finds no step of reasoning, it reveals
+- Hint shows the next step and why it follows, naming rows, columns and regions; the
+  board has no numbers, so a region the hint names is highlighted (its number, which
+  screen readers hear in every cell's name, follows in brackets). When it finds no step of reasoning, it reveals
   a star of the solution. A hint stays until the next move, hint, Undo or Start over. Undo
   takes back a move; Start over clears the board, as a move Undo can take back too.
 - On a keyboard, the arrow keys (and Home and End) move between cells; Enter or Space taps one.

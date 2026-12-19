@@ -4,8 +4,14 @@ import type { CellState } from "@/game/rules";
 import type { Edges, GridCorner } from "@/play/board.helpers";
 import { cn } from "@/shared/utils";
 
+// As wide as the viewport's height allows once the site header, board header, a hint, the
+// rules line and page padding (about 16rem) are taken off, so a short laptop screen fits it all.
 export function BoardScreen({ children }: { children: ReactNode }) {
-  return <section className="flex w-full max-w-md flex-col gap-4">{children}</section>;
+  return (
+    <section className="flex w-full max-w-[min(42rem,max(20rem,calc(100dvh_-_16rem)))] flex-col gap-4">
+      {children}
+    </section>
+  );
 }
 
 export function BoardHeader({ children }: { children: ReactNode }) {
@@ -111,17 +117,19 @@ const REGIONS = [
   "bg-region-15",
 ];
 
+// A line inside a region is drawn once, by the cell above or to the left (1px); between regions
+// both neighbours draw theirs (2px), so regions stand apart at any pixel density.
 const EDGES = {
-  top: ["border-t", "border-t-2"],
-  right: ["border-r", "border-r-2"],
-  bottom: ["border-b", "border-b-2"],
-  left: ["border-l", "border-l-2"],
+  top: ["border-t-0", "border-t"],
+  right: ["border-r", "border-r"],
+  bottom: ["border-b", "border-b"],
+  left: ["border-l-0", "border-l"],
 } as const;
 const EDGE_COLOURS = {
-  top: ["border-t-foreground/10", "border-t-foreground/55"],
-  right: ["border-r-foreground/10", "border-r-foreground/55"],
-  bottom: ["border-b-foreground/10", "border-b-foreground/55"],
-  left: ["border-l-foreground/10", "border-l-foreground/55"],
+  top: ["border-t-foreground/15", "border-t-foreground/60"],
+  right: ["border-r-foreground/15", "border-r-foreground/60"],
+  bottom: ["border-b-foreground/15", "border-b-foreground/60"],
+  left: ["border-l-foreground/15", "border-l-foreground/60"],
 } as const;
 
 function edgeClasses(edges: Edges): string[] {
@@ -144,6 +152,7 @@ export function CellButton({
   edges,
   corner,
   hinted,
+  highlighted,
   solved,
   label,
   tabIndex,
@@ -156,6 +165,8 @@ export function CellButton({
   edges: Edges;
   corner: GridCorner | null;
   hinted: boolean;
+  /** In the region the shown hint names: every cell of it gets a ring, so the region stands out. */
+  highlighted: boolean;
   solved: boolean;
   label: string;
   tabIndex: 0 | -1;
@@ -181,6 +192,9 @@ export function CellButton({
         edgeClasses(edges),
         corner && CORNERS[corner],
         !solved && "motion-safe:active:scale-95",
+        // Forced colours drop the ring (a shadow), so an outline marks the region there.
+        highlighted &&
+          "inset-ring-[3px] inset-ring-foreground/35 forced-colors:outline-2 forced-colors:-outline-offset-4 forced-colors:outline-[Highlight] forced-colors:outline-solid",
         hinted &&
           "after:pointer-events-none after:absolute after:inset-0 after:animate-pulse after:shadow-[inset_0_0_0_2px_var(--star)] motion-reduce:after:animate-none",
       )}
@@ -212,29 +226,17 @@ export function CellMark({
     );
   }
   if (state === "empty") return null;
+  // A cross ruled out by a star is thinner and fainter than one the player drew.
+  const auto = state === "auto-cross";
   return (
     <X
       aria-hidden="true"
-      strokeWidth={2.5}
+      strokeWidth={auto ? 2 : 3}
       className={cn(
-        "size-2/5 text-cross animate-in fade-in zoom-in-75 duration-100 motion-reduce:animate-none",
-        state === "auto-cross" && "opacity-60",
+        "size-[45%] text-cross animate-in fade-in zoom-in-75 duration-100 motion-reduce:animate-none",
+        auto && "opacity-50",
       )}
     />
-  );
-}
-
-export function RegionNumber({ named, children }: { named: boolean; children: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "pointer-events-none absolute top-0.5 left-1 font-mono text-[0.6rem] leading-none tabular-nums",
-        named ? "font-bold text-foreground" : "text-foreground/55",
-      )}
-    >
-      {children}
-    </span>
   );
 }
 

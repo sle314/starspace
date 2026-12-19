@@ -15,7 +15,6 @@ import {
   GeneratingIcon,
   HintMessage,
   HintText,
-  RegionNumber,
   RulesReminder,
   SolvedAnnouncement,
   SolvedOverlay,
@@ -103,6 +102,7 @@ export function Board({
               edges={cell.edges}
               corner={cell.corner}
               hinted={cell.hinted}
+              highlighted={cell.inNamedRegion}
               solved={solved}
               label={cell.label}
               tabIndex={cell.tabIndex}
@@ -110,9 +110,6 @@ export function Board({
               onClick={() => tap(cell.row, cell.col)}
               onKeyDown={(event) => moveFocus(cell.row, cell.col, event)}
             >
-              {cell.regionNumber && (
-                <RegionNumber named={cell.regionNamed}>{cell.regionNumber}</RegionNumber>
-              )}
               <CellMark state={cell.state} conflict={cell.conflict} solved={solved} />
             </CellButton>
           ))}

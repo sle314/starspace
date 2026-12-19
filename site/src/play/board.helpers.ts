@@ -25,10 +25,8 @@ export interface CellView {
   state: CellState;
   conflict: boolean;
   hinted: boolean;
-  /** Drawn in the first cell of each region (reading order), so hints can name regions. */
-  regionNumber: number | null;
-  /** The region's number is the one the shown hint names. */
-  regionNamed: boolean;
+  /** The cell is in the region the shown hint names, which the board highlights. */
+  inNamedRegion: boolean;
   /** Only the focused cell is in the tab order; arrow keys move between cells. */
   tabIndex: 0 | -1;
   label: string;
@@ -62,17 +60,6 @@ export function focusTarget(key: string, [row, col]: Position, size: number): Po
   return null;
 }
 
-/** The key of each region's first cell in reading order, where its number is drawn. */
-export function regionNumberCells(regions: number[][]): Set<string> {
-  const firsts = new Map<number, string>();
-  regions.forEach((line, row) => {
-    line.forEach((region, col) => {
-      if (!firsts.has(region)) firsts.set(region, cellKey([row, col]));
-    });
-  });
-  return new Set(firsts.values());
-}
-
 export function cellEdges(regions: number[][], row: number, col: number): Edges {
   const region = at(regions, row, col);
   const differs = (r: number, c: number) => regions[r]?.[c] !== region;
@@ -99,7 +86,6 @@ export function boardView(
   focused: Position,
   t: BoardText,
 ) {
-  const numbered = regionNumberCells(puzzle.regions);
   const namedRegion = hint?.values.region ?? hint?.values.blockedRegion;
   const cells: CellView[] = puzzle.regions.flatMap((line, row) =>
     line.map((region, col) => {
@@ -118,8 +104,7 @@ export function boardView(
         state,
         conflict,
         hinted,
-        regionNumber: numbered.has(key) ? region + 1 : null,
-        regionNamed: namedRegion === region + 1,
+        inNamedRegion: namedRegion === region + 1,
         tabIndex: focused[0] === row && focused[1] === col ? 0 : -1,
         label: t(hinted ? "cellHinted" : "cell", {
           row: row + 1,

@@ -54,16 +54,16 @@
       "misplacedTouching": "The star in row {row}, column {col} is in the wrong place: it touches the star in row {otherRow}, column {otherCol}. Try removing it.",
       "misplacedRow": "The star in row {row}, column {col} is in the wrong place: row {row} already has another star. Try removing it.",
       "misplacedColumn": "The star in row {row}, column {col} is in the wrong place: column {col} already has another star. Try removing it.",
-      "misplacedRegion": "The star in row {row}, column {col} is in the wrong place: region {region} already has another star. Try removing it.",
+      "misplacedRegion": "The star in row {row}, column {col} is in the wrong place: the highlighted region (region {region}) already has another star. Try removing it.",
       "misplaced": "The star in row {row}, column {col} isn't part of the solution. Try removing it.",
       "wouldEmptyRow": "A star in row {row}, column {col} would leave row {blockedRow} with nowhere for its star. Cross it out.",
       "wouldEmptyColumn": "A star in row {row}, column {col} would leave column {blockedCol} with nowhere for its star. Cross it out.",
-      "wouldEmptyRegion": "A star in row {row}, column {col} would leave region {blockedRegion} with nowhere for its star. Cross it out.",
+      "wouldEmptyRegion": "A star in row {row}, column {col} would leave the highlighted region (region {blockedRegion}) with nowhere for its star. Cross it out.",
       "onlyCellInRow": "Row {row} has one cell left where a star can go, in column {col}. Put a star there.",
       "onlyCellInColumn": "Column {col} has one cell left where a star can go, in row {row}. Put a star there.",
-      "onlyCellInRegion": "Region {region} has one cell left where a star can go, in row {row}, column {col}. Put a star there.",
-      "regionInRow": "Region {region} can only have its star in row {row}, so the row's other cells can be crossed out.",
-      "regionInColumn": "Region {region} can only have its star in column {col}, so the column's other cells can be crossed out.",
+      "onlyCellInRegion": "The highlighted region (region {region}) has one cell left where a star can go, in row {row}, column {col}. Put a star there.",
+      "regionInRow": "The highlighted region (region {region}) can only have its star in row {row}, so the row's other cells can be crossed out.",
+      "regionInColumn": "The highlighted region (region {region}) can only have its star in column {col}, so the column's other cells can be crossed out.",
       "reveal": "Try a star in row {row}, column {col}: it's part of the solution."
     }
   }
