@@ -15,10 +15,12 @@ export function useGame() {
   const [size, setSize] = useState(DEFAULT_SIZE);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [status, setStatus] = useState<Status>("idle");
+  const [returnedToMenu, setReturnedToMenu] = useState(false);
   const job = useRef<PuzzleJob | null>(null);
 
   const showMenu = () => {
     setPuzzle(null);
+    setReturnedToMenu(true);
     window.history.replaceState(null, "", window.location.pathname);
   };
 
@@ -29,9 +31,10 @@ export function useGame() {
     const attempts = seed === null ? [randomSeed(), randomSeed()] : [seed];
     for (const attempt of attempts) {
       const workers = seed === null ? workerCount(puzzleSize, navigator.hardwareConcurrency) : 1;
-      const current = generateInWorkers(puzzleSize, attempt, workers);
-      job.current = current;
       try {
+        // Inside the try: a browser that can't start a worker throws here.
+        const current = generateInWorkers(puzzleSize, attempt, workers);
+        job.current = current;
         const made = await current.result;
         setPuzzle(made);
         setStatus("idle");
@@ -66,6 +69,7 @@ export function useGame() {
     boardKey: puzzle ? puzzleSearch(puzzle) : "",
     generating: status === "generating",
     failed: status === "failed",
+    returnedToMenu,
     canShrink: size > clampSize(size - 1),
     canGrow: size < clampSize(size + 1),
     shrink: () => setSize((current) => clampSize(current - 1)),

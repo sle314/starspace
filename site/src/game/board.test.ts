@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newBoard, tapCell, undo } from "@/game/board";
+import { newBoard, restart, tapCell, undo } from "@/game/board";
 import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
 
 describe("board", () => {
@@ -36,6 +36,20 @@ describe("board", () => {
     expect(board.grid[4]?.[4]).toBe("empty");
     board = undo(board, SMALL_REGIONS);
     expect(board.grid.flat().every((state) => state === "empty")).toBe(true);
+  });
+
+  it("starts over as one move that undo takes back", () => {
+    const empty = newBoard(5);
+    expect(restart(empty)).toBe(empty);
+    let board = tapCell(empty, SMALL_REGIONS, 0, 0);
+    board = tapCell(board, SMALL_REGIONS, 0, 0);
+    board = tapCell(board, SMALL_REGIONS, 4, 4);
+    const marked = board.grid;
+    board = restart(board);
+    expect(board.grid.flat().every((state) => state === "empty")).toBe(true);
+    expect(board.moves).toBe(4);
+    board = undo(board, SMALL_REGIONS);
+    expect(board.grid).toEqual(marked);
   });
 
   it("marks conflicts and detects the solved state", () => {

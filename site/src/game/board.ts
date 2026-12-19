@@ -63,3 +63,10 @@ export function undo(board: Board, regions: number[][]): Board {
     crossed: null,
   };
 }
+
+/** Clears every mark, as one move that undo takes back. */
+export function restart(board: Board): Board {
+  const marks = withoutAutoCrosses(board.grid);
+  if (marks.flat().every((state) => state === "empty")) return board;
+  return { ...newBoard(marks.length), moves: board.moves + 1, history: [...board.history, marks] };
+}

@@ -25,6 +25,7 @@ export function Game() {
           canGrow={game.canGrow}
           generating={game.generating}
           failed={game.failed}
+          returned={game.returnedToMenu}
           onShrink={game.shrink}
           onGrow={game.grow}
           onStart={game.start}

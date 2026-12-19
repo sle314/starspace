@@ -15,6 +15,7 @@ import {
   SizeValue,
   StartIcon,
 } from "@/play/menu.style";
+import { useMenu } from "@/play/use-menu";
 import { Button } from "@/shared/ui/button";
 
 /** The start screen: pick a grid size and make a puzzle. */
@@ -24,6 +25,7 @@ export function Menu({
   canGrow,
   generating,
   failed,
+  returned,
   onShrink,
   onGrow,
   onStart,
@@ -33,11 +35,14 @@ export function Menu({
   canGrow: boolean;
   generating: boolean;
   failed: boolean;
+  /** Shown in place of a board, so Start takes the focus. */
+  returned: boolean;
   onShrink: () => void;
   onGrow: () => void;
   onStart: () => void;
 }) {
   const t = useTranslations("menu");
+  const { startButton } = useMenu(returned);
   return (
     <MenuBox>
       <MenuHeading>
@@ -69,7 +74,13 @@ export function Menu({
             </Button>
           </SizeStepper>
         </SizeRow>
-        <Button size="lg" onClick={onStart} disabled={generating}>
+        <Button
+          ref={startButton}
+          size="lg"
+          onClick={onStart}
+          disabled={generating}
+          focusableWhenDisabled
+        >
           <StartIcon generating={generating} />
           {generating ? t("generating") : t("start")}
         </Button>

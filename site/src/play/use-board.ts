@@ -1,5 +1,5 @@
 import { type KeyboardEvent, useEffect, useReducer, useRef, useState } from "react";
-import { type Board, newBoard, tapCell, undo } from "@/game/board";
+import { type Board, newBoard, restart, tapCell, undo } from "@/game/board";
 import { getHint, type Hint } from "@/game/hints";
 import type { Position, Puzzle } from "@/game/puzzle";
 import { type BoardText, boardView, cellKey, focusTarget } from "@/play/board.helpers";
@@ -13,12 +13,14 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
     (current: Board, action: Action): Board => {
       if (action.type === "tap") return tapCell(current, puzzle.regions, action.row, action.col);
       if (action.type === "undo") return undo(current, puzzle.regions);
-      return newBoard(puzzle.size);
+      return restart(current);
     },
     puzzle.size,
     newBoard,
   );
   const [hint, setHint] = useState<Hint | null>(null);
+  // A new key per shown hint replaces its text, so asking again announces it again.
+  const [hintKey, setHintKey] = useState(0);
   const [focused, setFocused] = useState<Position>([0, 0]);
   const cellElements = useRef(new Map<string, HTMLButtonElement>());
   const nextButton = useRef<HTMLButtonElement>(null);
@@ -28,6 +30,11 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
     const timer = setTimeout(() => setHint(null), HINT_SHOWN_MS);
     return () => clearTimeout(timer);
   }, [hint]);
+
+  // The board replaces the menu or the last board, whose focused button is gone.
+  useEffect(() => {
+    cellElements.current.get(cellKey([0, 0]))?.focus();
+  }, []);
 
   useEffect(() => {
     if (board.solved) nextButton.current?.focus();
@@ -40,6 +47,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
 
   return {
     ...boardView(puzzle, board, hint, focused, t),
+    hintKey,
     nextButton,
     registerCell: (row: number, col: number, element: HTMLButtonElement | null) => {
       if (element) cellElements.current.set(cellKey([row, col]), element);
@@ -59,7 +67,9 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
     undo: () => act({ type: "undo" }),
     reset: () => act({ type: "reset" }),
     showHint: () => {
-      if (!board.solved) setHint(getHint(board.grid, puzzle.solution, puzzle.regions));
+      if (board.solved) return;
+      setHint(getHint(board.grid, puzzle.solution, puzzle.regions));
+      setHintKey((key) => key + 1);
     },
   };
 }

@@ -28,9 +28,10 @@ export function BoardActions({ children }: { children: ReactNode }) {
   return <div className="flex gap-2">{children}</div>;
 }
 
+/** Stays in the accessibility tree while empty, so its next text is announced. */
 export function HintMessage({ children }: { children: ReactNode }) {
   return (
-    <output aria-live="polite" className="min-h-0 empty:hidden">
+    <output aria-live="polite" className="empty:sr-only">
       {children}
     </output>
   );
@@ -207,6 +208,20 @@ export function CellMark({
         state === "auto-cross" && "opacity-60",
       )}
     />
+  );
+}
+
+export function RegionNumber({ named, children }: { named: boolean; children: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "pointer-events-none absolute top-0.5 left-1 font-mono text-[0.6rem] leading-none tabular-nums",
+        named ? "font-bold text-foreground" : "text-foreground/55",
+      )}
+    >
+      {children}
+    </span>
   );
 }
 

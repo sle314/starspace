@@ -14,6 +14,7 @@ import {
   CellMark,
   HintMessage,
   HintText,
+  RegionNumber,
   RulesReminder,
   SolvedAnnouncement,
   SolvedOverlay,
@@ -42,6 +43,7 @@ export function Board({
     solved,
     moves,
     hintText,
+    hintKey,
     nextButton,
     registerCell,
     moveFocus,
@@ -90,7 +92,7 @@ export function Board({
           </Button>
         </BoardActions>
       </BoardHeader>
-      <HintMessage>{hintText && <HintText>{hintText}</HintText>}</HintMessage>
+      <HintMessage>{hintText && <HintText key={hintKey}>{hintText}</HintText>}</HintMessage>
       <BoardFrame>
         <BoardGrid size={size} solved={solved} label={t("grid")}>
           {cells.map((cell) => (
@@ -106,6 +108,9 @@ export function Board({
               onClick={() => tap(cell.row, cell.col)}
               onKeyDown={(event) => moveFocus(cell.row, cell.col, event)}
             >
+              {cell.regionNumber && (
+                <RegionNumber named={cell.regionNamed}>{cell.regionNumber}</RegionNumber>
+              )}
               <CellMark state={cell.state} conflict={cell.conflict} solved={solved} />
             </CellButton>
           ))}
@@ -114,7 +119,12 @@ export function Board({
           <SolvedOverlay>
             <SolvedStar />
             <SolvedTitle>{t("solved")}</SolvedTitle>
-            <Button ref={nextButton} onClick={onNewPuzzle} disabled={generating}>
+            <Button
+              ref={nextButton}
+              onClick={onNewPuzzle}
+              disabled={generating}
+              focusableWhenDisabled
+            >
               {t("next")}
             </Button>
           </SolvedOverlay>

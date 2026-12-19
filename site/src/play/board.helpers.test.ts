@@ -5,7 +5,7 @@ import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
 import type { HintKind } from "@/game/hints";
 import { getHint } from "@/game/hints";
 import { solutionGrid } from "@/game/solver";
-import { boardView, cellEdges, focusTarget } from "@/play/board.helpers";
+import { boardView, cellEdges, focusTarget, regionNumberCells } from "@/play/board.helpers";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages, namespace: "board" });
@@ -30,6 +30,12 @@ describe("cellEdges", () => {
       bottom: false,
       left: false,
     });
+  });
+});
+
+describe("regionNumberCells", () => {
+  it("picks each region's first cell in reading order", () => {
+    expect(regionNumberCells(SMALL_REGIONS)).toEqual(new Set(["0-0", "0-2", "1-1", "3-1", "4-3"]));
   });
 });
 
@@ -72,9 +78,28 @@ describe("boardView", () => {
     }
     const hint = getHint(board.grid, puzzle.solution, SMALL_REGIONS);
     const view = boardView(puzzle, board, hint, [0, 0], t);
-    expect(view.cells[6]?.label).toBe("Row 2, column 2, region 4, star breaking a rule");
     expect(view.hintText).toContain("row 2, column 2");
-    expect(view.cells.find((cell) => cell.hinted)).toMatchObject({ row: 1, col: 1 });
+    expect(view.cells.find((cell) => cell.hinted)).toMatchObject({
+      row: 1,
+      col: 1,
+      label: "Row 2, column 2, region 4, star breaking a rule, hinted",
+    });
+    expect(view.cells.filter((cell) => cell.regionNumber !== null)).toHaveLength(5);
+  });
+
+  it("marks the number of the region a hint names", () => {
+    const hint = {
+      row: 0,
+      col: 1,
+      action: "cross",
+      kind: "wouldEmptyRegion",
+      values: { row: 1, col: 2, blockedRegion: 3 },
+    } as const;
+    const view = boardView(puzzle, newBoard(5), hint, [0, 0], t);
+    const named = view.cells.filter((cell) => cell.regionNamed);
+    expect(named.every((cell) => cell.region === 2)).toBe(true);
+    expect(named.find((cell) => cell.regionNumber !== null)).toMatchObject({ row: 3, col: 1 });
+    expect(view.hintText).toContain("region 3");
   });
 
   it("has a message for every kind of hint", () => {
