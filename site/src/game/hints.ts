@@ -54,6 +54,7 @@ export function getHint(
   };
   return (
     misplacedStar(solution, regions, placed) ??
+    crossedSolutionCell(grid, solution) ??
     crossNextToStar(grid, placed) ??
     crossInFinishedLine(grid, regions, placed) ??
     crossByElimination(grid, regions, placed) ??
@@ -96,6 +97,14 @@ function misplacedStar(solution: boolean[][], regions: number[][], { stars }: Pl
     }
   }
   return hint(wrong, "cross", "misplaced");
+}
+
+/** A player's cross on a star of the solution would mislead every deduction after it. */
+function crossedSolutionCell(grid: CellState[][], solution: boolean[][]): Hint | null {
+  const cell = cells(grid.length).find(
+    ([r, c]) => at(solution, r, c) && at(grid, r, c) === "cross",
+  );
+  return cell ? hint(cell, "star", "reveal") : null;
 }
 
 function crossNextToStar(grid: CellState[][], { stars }: Placed): Hint | null {

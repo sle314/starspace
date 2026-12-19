@@ -21,14 +21,13 @@ export function puzzleSearch(puzzle: Pick<Puzzle, "size" | "seed">): string {
 /** The puzzle an address asks for, or null when it names none (or names one badly). */
 export function requestedPuzzle(search: string): { size: number; seed: number } | null {
   const params = new URLSearchParams(search);
-  const size = Number(params.get("size"));
-  const seed = Number(params.get("seed"));
-  const valid =
-    Number.isInteger(size) &&
-    size === clampSize(size) &&
-    params.get("seed") !== null &&
-    Number.isInteger(seed) &&
-    seed >= 0 &&
-    seed <= 0xffffffff;
-  return valid ? { size, seed } : null;
+  const size = wholeNumber(params.get("size"));
+  const seed = wholeNumber(params.get("seed"));
+  if (size === null || seed === null || size !== clampSize(size) || seed > 0xffffffff) return null;
+  return { size, seed };
+}
+
+// Digits only: `Number` would also read "", " 7", "0x10" and "1e3" as numbers.
+function wholeNumber(text: string | null): number | null {
+  return text !== null && /^\d{1,10}$/.test(text) ? Number(text) : null;
 }

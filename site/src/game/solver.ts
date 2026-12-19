@@ -20,7 +20,7 @@ export function solve(regions: number[][], maxSteps = Number.POSITIVE_INFINITY):
   // Units are the rows, then the columns, then the regions: lists of cell indexes.
   const units: number[][] = Array.from({ length: size * 3 }, () => []);
   const unitsOf: number[][] = [];
-  const blocks: number[][] = [];
+  const ruledOutBy: number[][] = [];
   for (let cell = 0; cell < cellCount; cell++) {
     const row = Math.floor(cell / size);
     const col = cell % size;
@@ -29,7 +29,6 @@ export function solve(regions: number[][], maxSteps = Number.POSITIVE_INFINITY):
     for (const unit of own) units[unit]?.push(cell);
     unitsOf.push(own);
   }
-  // The cells a star rules out: its row, column, region and the eight around it.
   for (let cell = 0; cell < cellCount; cell++) {
     const row = Math.floor(cell / size);
     const col = cell % size;
@@ -42,7 +41,7 @@ export function solve(regions: number[][], maxSteps = Number.POSITIVE_INFINITY):
       }
     }
     ruled.delete(cell);
-    blocks.push([...ruled]);
+    ruledOutBy.push([...ruled]);
   }
 
   const solutions: Position[][] = [];
@@ -53,7 +52,7 @@ export function solve(regions: number[][], maxSteps = Number.POSITIVE_INFINITY):
     stars.push(cell);
     open[cell] = 0;
     for (const unit of unitsOf[cell] as number[]) done[unit] = 1;
-    for (const other of blocks[cell] as number[]) open[other] = 0;
+    for (const other of ruledOutBy[cell] as number[]) open[other] = 0;
   }
 
   /** Fills in forced stars. Returns false on a contradiction. */

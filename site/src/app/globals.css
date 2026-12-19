@@ -67,7 +67,6 @@
 }
 
 :root {
-  /* Chart colours, in a fixed order checked to stay apart for colour-blind readers. */
   color-scheme: light;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -201,30 +200,6 @@
   }
 }
 
-/* Placeholders for content that is still loading. The band is mixed from the text colour so it
-   shows against --muted in both themes. */
-@layer components {
-  .skeleton {
-    background-color: var(--muted);
-    background-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      color-mix(in oklch, var(--foreground) 7%, transparent) 50%,
-      transparent 100%
-    );
-    background-size: 200% 100%;
-    background-repeat: no-repeat;
-    animation: skeleton-shimmer 1.6s ease-in-out infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton {
-      animation: none;
-      background-image: none;
-    }
-  }
-}
-
 /* A star that breaks a rule shakes once when it appears. */
 @keyframes conflict-shake {
   0%,
@@ -242,32 +217,4 @@
 
 @utility animate-shake {
   animation: conflict-shake 0.25s ease-in-out;
-}
-
-@keyframes skeleton-shimmer {
-  from {
-    background-position: 150% 0;
-  }
-  to {
-    background-position: -50% 0;
-  }
-}
-
-/* macOS hides scrollbars until one scrolls; a styled bar stays visible, showing the list goes on. */
-@utility scroll-shown {
-  overflow-y: auto;
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
-  &::-webkit-scrollbar-track {
-    border-radius: 9999px;
-    background: var(--color-muted);
-  }
-  &::-webkit-scrollbar-thumb {
-    border-radius: 9999px;
-    background: color-mix(in oklab, var(--color-muted-foreground) 55%, transparent);
-  }
-  &::-webkit-scrollbar-thumb:hover {
-    background: var(--color-muted-foreground);
-  }
 }

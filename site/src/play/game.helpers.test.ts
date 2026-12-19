@@ -31,5 +31,9 @@ describe("puzzle addresses", () => {
     expect(requestedPuzzle("?size=5&seed=-1")).toBeNull();
     expect(requestedPuzzle("?size=5&seed=1.5")).toBeNull();
     expect(requestedPuzzle("?size=five&seed=1")).toBeNull();
+    expect(requestedPuzzle("?size=5&seed=")).toBeNull();
+    expect(requestedPuzzle("?size=0x5&seed=1")).toBeNull();
+    expect(requestedPuzzle("?size=5&seed=1e3")).toBeNull();
+    expect(requestedPuzzle("?size=5&seed=4294967296")).toBeNull();
   });
 });

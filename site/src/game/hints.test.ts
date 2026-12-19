@@ -43,6 +43,17 @@ describe("getHint", () => {
     });
   });
 
+  it("reveals a star the player crossed out before deducing anything from it", () => {
+    const crossed = grid([]);
+    (crossed[3] as CellState[])[1] = "cross";
+    expect(getHint(crossed, solution, SMALL_REGIONS)).toMatchObject({
+      row: 3,
+      col: 1,
+      action: "star",
+      kind: "reveal",
+    });
+  });
+
   it("returns null once the puzzle is solved", () => {
     expect(getHint(grid(SMALL_STARS, true), solution, SMALL_REGIONS)).toBeNull();
   });
@@ -54,7 +65,6 @@ describe("getHint", () => {
       for (let step = 0; step < 200 && !board.solved; step++) {
         const hint = getHint(board.grid, puzzle.solution, puzzle.regions);
         if (!hint) break;
-        // Every hint is consistent with the solution.
         expect(puzzle.solution[hint.row]?.[hint.col]).toBe(hint.action === "star");
         const taps = hint.action === "star" ? 2 : 1;
         for (let tap = 0; tap < taps; tap++) {

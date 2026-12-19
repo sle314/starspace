@@ -59,8 +59,8 @@ describe("growRegions", () => {
   it("gives each star its own region", () => {
     const random = seededRandom(3);
     const stars = randomStars(8, random);
-    const regions = growRegions(8, stars, random) ?? growRegions(8, stars, random);
-    if (!regions) return;
+    const regions = Array.from({ length: 50 }, () => growRegions(8, stars, random)).find(Boolean);
+    if (!regions) throw new Error("no_regions_grown");
     expect(new Set(stars.map(([row, col]) => at(regions, row, col))).size).toBe(8);
   });
 });

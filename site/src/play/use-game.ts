@@ -35,10 +35,7 @@ export function useGame() {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (message === CANCELLED) return;
-        console.warn("puzzle_generation_failed", {
-          size: puzzleSize,
-          message,
-        });
+        console.warn("puzzle_generation_failed", { size: puzzleSize, seed: attempt, message });
       }
     }
     setStatus("failed");
