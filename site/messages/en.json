@@ -23,6 +23,7 @@
     "larger": "Larger grid",
     "start": "New puzzle",
     "generating": "Making a puzzle…",
+    "cancel": "Cancel",
     "failed": "No puzzle could be made this time. Try again.",
     "tapOnce": "Tap once: cross",
     "tapTwice": "Twice: star",

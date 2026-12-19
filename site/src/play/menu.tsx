@@ -21,18 +21,19 @@ import { Button } from "@/shared/ui/button";
 /** The start screen: pick a grid size and make a puzzle. */
 export function Menu({
   size,
-  canShrink,
-  canGrow,
+  shrinkDisabled,
+  growDisabled,
   generating,
   failed,
   returned,
   onShrink,
   onGrow,
   onStart,
+  onCancel,
 }: {
   size: number;
-  canShrink: boolean;
-  canGrow: boolean;
+  shrinkDisabled: boolean;
+  growDisabled: boolean;
   generating: boolean;
   failed: boolean;
   /** Shown in place of a board, so Start takes the focus. */
@@ -40,9 +41,10 @@ export function Menu({
   onShrink: () => void;
   onGrow: () => void;
   onStart: () => void;
+  onCancel: () => void;
 }) {
   const t = useTranslations("menu");
-  const { startButton } = useMenu(returned);
+  const { startButton, cancel } = useMenu(returned, onCancel);
   return (
     <MenuBox>
       <MenuHeading>
@@ -57,7 +59,7 @@ export function Menu({
               variant="ghost"
               size="icon"
               onClick={onShrink}
-              disabled={!canShrink || generating}
+              disabled={shrinkDisabled}
               aria-label={t("smaller")}
             >
               <Minus />
@@ -67,7 +69,7 @@ export function Menu({
               variant="ghost"
               size="icon"
               onClick={onGrow}
-              disabled={!canGrow || generating}
+              disabled={growDisabled}
               aria-label={t("larger")}
             >
               <Plus />
@@ -84,6 +86,11 @@ export function Menu({
           <StartIcon generating={generating} />
           {generating ? t("generating") : t("start")}
         </Button>
+        {generating && (
+          <Button variant="ghost" onClick={cancel}>
+            {t("cancel")}
+          </Button>
+        )}
         <MenuStatus>{failed && t("failed")}</MenuStatus>
       </MenuControls>
       <ControlsHelp>

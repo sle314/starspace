@@ -32,3 +32,32 @@ export function requestedPuzzle(search: string): { size: number; seed: number } 
 function wholeNumber(text: string | null): number | null {
   return text !== null && /^\d{1,10}$/.test(text) ? Number(text) : null;
 }
+
+/** What the game does when the address changes from `previous` to `search`. */
+export type AddressAction =
+  | { type: "open"; size: number; seed: number }
+  | { type: "leave" }
+  | { type: "keep" }
+  | { type: "stay" };
+
+/** Makes the game follow the address, as Back and Forward change it: a newly named puzzle
+ * opens, an address naming none goes back to the menu. Only a change counts, because the
+ * game writes the address a moment after it shows a board: until then it still reads "/",
+ * or names the board before. `shown` is the puzzle on screen; `busy`, one is being made.
+ * "keep" stops that making and keeps the board on screen. */
+export function addressAction(
+  previous: string,
+  search: string,
+  shown: Pick<Puzzle, "size" | "seed"> | null,
+  busy: boolean,
+): AddressAction {
+  if (previous === search) return { type: "stay" };
+  const requested = requestedPuzzle(search);
+  if (requested) {
+    const isShown = shown?.size === requested.size && shown.seed === requested.seed;
+    if (!isShown) return { type: "open", ...requested };
+    // Back to the board on screen while another is being made: stop making that one.
+    return busy ? { type: "keep" } : { type: "stay" };
+  }
+  return shown || busy ? { type: "leave" } : { type: "stay" };
+}

@@ -1,7 +1,7 @@
 import { Lightbulb, LoaderCircle, Star, X } from "lucide-react";
 import type { KeyboardEventHandler, ReactNode, Ref } from "react";
 import type { CellState } from "@/game/rules";
-import type { Edges } from "@/play/board.helpers";
+import type { Edges, GridCorner } from "@/play/board.helpers";
 import { cn } from "@/shared/utils";
 
 export function BoardScreen({ children }: { children: ReactNode }) {
@@ -131,9 +131,18 @@ function edgeClasses(edges: Edges): string[] {
   });
 }
 
+// A corner cell is rounded like the grid, so its focus outline follows the grid's corner.
+const CORNERS: Record<GridCorner, string> = {
+  "top-left": "rounded-tl-xl focus-visible:rounded-tl-xl",
+  "top-right": "rounded-tr-xl focus-visible:rounded-tr-xl",
+  "bottom-left": "rounded-bl-xl focus-visible:rounded-bl-xl",
+  "bottom-right": "rounded-br-xl focus-visible:rounded-br-xl",
+};
+
 export function CellButton({
   region,
   edges,
+  corner,
   hinted,
   solved,
   label,
@@ -145,6 +154,7 @@ export function CellButton({
 }: {
   region: number;
   edges: Edges;
+  corner: GridCorner | null;
   hinted: boolean;
   solved: boolean;
   label: string;
@@ -164,10 +174,13 @@ export function CellButton({
       onClick={onClick}
       onKeyDown={onKeyDown}
       className={cn(
-        "relative flex aspect-square items-center justify-center transition-transform focus-visible:z-10 focus-visible:rounded-none",
+        // The grid clips its cells to its rounded corners, so the focus outline is drawn inside.
+        // `touch-manipulation`: a quick second tap places a star rather than zooming on phones.
+        "relative flex aspect-square touch-manipulation items-center justify-center transition-transform focus-visible:z-10 focus-visible:rounded-none focus-visible:-outline-offset-2",
         REGIONS[region % REGIONS.length],
         edgeClasses(edges),
-        !solved && "active:scale-95",
+        corner && CORNERS[corner],
+        !solved && "motion-safe:active:scale-95",
         hinted &&
           "after:pointer-events-none after:absolute after:inset-0 after:animate-pulse after:shadow-[inset_0_0_0_2px_var(--star)] motion-reduce:after:animate-none",
       )}
@@ -192,7 +205,7 @@ export function CellMark({
         aria-hidden="true"
         className={cn(
           "size-2/3 fill-current drop-shadow-sm transition-transform duration-150 animate-in zoom-in-50 spin-in-45 motion-reduce:animate-none",
-          conflict ? "text-destructive animate-shake" : "text-star",
+          conflict ? "text-star-conflict animate-shake" : "text-star",
           solved && "scale-110",
         )}
       />

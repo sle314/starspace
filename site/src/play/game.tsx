@@ -23,22 +23,27 @@ export function Game() {
       ) : (
         <Menu
           size={game.size}
-          canShrink={game.canShrink}
-          canGrow={game.canGrow}
+          shrinkDisabled={game.shrinkDisabled}
+          growDisabled={game.growDisabled}
           generating={game.generating}
           failed={game.failed}
           returned={game.returnedToMenu}
           onShrink={game.shrink}
           onGrow={game.grow}
           onStart={game.start}
+          onCancel={game.cancel}
         />
       )}
       {/* Its own boundary: reading the address keeps only this part out of the prerendered page. */}
-      {game.puzzle && (
-        <Suspense fallback={null}>
-          <PuzzleAddress onLeave={game.back} />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <PuzzleAddress
+          shown={game.puzzle}
+          busy={game.generating}
+          onOpen={game.open}
+          onLeave={game.back}
+          onKeep={game.keep}
+        />
+      </Suspense>
     </GameScreen>
   );
 }

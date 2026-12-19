@@ -5,6 +5,22 @@ import { generatePuzzle } from "../src/game/generator";
 const cell = (page: Page, row: number, col: number) =>
   page.getByRole("button", { name: new RegExp(`^Row ${row}, column ${col}, `) });
 
+/** Checks that the board shows the puzzle the address names, cell by cell. */
+async function expectBoardOfAddress(page: Page) {
+  const params = new URL(page.url()).searchParams;
+  const puzzle = generatePuzzle(Number(params.get("size")), Number(params.get("seed")));
+  await expect(
+    page.getByRole("heading", { name: `${puzzle.size} × ${puzzle.size}` }),
+  ).toBeVisible();
+  for (const [row, line] of puzzle.regions.entries()) {
+    for (const [col, region] of line.entries()) {
+      await expect(cell(page, row + 1, col + 1)).toHaveAccessibleName(
+        new RegExp(`, region ${region + 1}, `),
+      );
+    }
+  }
+}
+
 test("a new puzzle can be made, and a cell cycles through cross, star and clear", async ({
   page,
 }) => {
@@ -101,6 +117,28 @@ test("a board can be played from the keyboard, with undo and start over", async 
   await page.getByRole("link", { name: messages.site.name }).click();
   await expect(page.getByRole("heading", { name: messages.menu.title })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test("Back and Forward follow the address between boards and the menu", async ({ page }) => {
+  await page.goto("/?size=6&seed=2024");
+  await expect(page.getByText("No moves yet")).toBeVisible();
+  await page.getByRole("link", { name: messages.site.name }).click();
+  await expect(page.getByRole("heading", { name: messages.menu.title })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\?size=6&seed=2024$/);
+  await expectBoardOfAddress(page);
+
+  await page.goForward();
+  await expect(page.getByRole("heading", { name: messages.menu.title })).toBeVisible();
+  // A new puzzle takes over the menu's history entry; Back then returns to the 2024 board.
+  await page.getByRole("button", { name: messages.menu.start }).click();
+  await expect(page).toHaveURL(/\?size=6&seed=\d+$/);
+  await expect(page).not.toHaveURL(/seed=2024$/);
+  await expectBoardOfAddress(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\?size=6&seed=2024$/);
+  await expectBoardOfAddress(page);
 });
 
 test("the theme can be switched to dark", async ({ page }) => {

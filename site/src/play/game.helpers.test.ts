@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { clampSize, puzzleSearch, requestedPuzzle, workerCount } from "@/play/game.helpers";
+import {
+  addressAction,
+  clampSize,
+  puzzleSearch,
+  requestedPuzzle,
+  workerCount,
+} from "@/play/game.helpers";
 
 describe("clampSize", () => {
   it("keeps sizes between 4 and 16", () => {
@@ -44,5 +50,53 @@ describe("puzzle addresses", () => {
     expect(requestedPuzzle("?size=0x5&seed=1")).toBeNull();
     expect(requestedPuzzle("?size=5&seed=1e3")).toBeNull();
     expect(requestedPuzzle("?size=5&seed=4294967296")).toBeNull();
+  });
+});
+
+describe("addressAction", () => {
+  const shown = { size: 6, seed: 2024 };
+
+  it("does nothing while the address stays the same", () => {
+    // Right after a board opens from the menu, the address still reads "/" for a moment.
+    expect(addressAction("", "", shown, false)).toEqual({ type: "stay" });
+    // Right after New puzzle shows a board, the address still names the last one.
+    expect(
+      addressAction("?size=6&seed=2024", "?size=6&seed=2024", { size: 6, seed: 7 }, false),
+    ).toEqual({ type: "stay" });
+  });
+
+  it("opens a puzzle the address newly names", () => {
+    expect(addressAction("", "?size=6&seed=2024", null, false)).toEqual({
+      type: "open",
+      size: 6,
+      seed: 2024,
+    });
+    expect(
+      addressAction("?size=6&seed=7", "?size=6&seed=2024", { size: 6, seed: 7 }, false),
+    ).toEqual({ type: "open", size: 6, seed: 2024 });
+  });
+
+  it("keeps a board the address has just caught up with", () => {
+    expect(addressAction("", "?size=6&seed=2024", shown, false)).toEqual({ type: "stay" });
+  });
+
+  it("stops making a puzzle when the address goes back to the board on screen", () => {
+    // Back asked for another puzzle; Forward returns to this one before it is made.
+    expect(addressAction("?size=6&seed=7", "?size=6&seed=2024", shown, true)).toEqual({
+      type: "keep",
+    });
+  });
+
+  it("goes back to the menu when the address stops naming a puzzle", () => {
+    expect(addressAction("?size=6&seed=2024", "", shown, false)).toEqual({ type: "leave" });
+    // Also while one is being made, which stops it.
+    expect(addressAction("?size=6&seed=2024", "", null, true)).toEqual({ type: "leave" });
+  });
+
+  it("stays on the menu when the address names nothing to leave", () => {
+    expect(addressAction("?size=6&seed=2024", "", null, false)).toEqual({ type: "stay" });
+    expect(addressAction("?size=6&seed=2024", "?size=99&seed=1", null, false)).toEqual({
+      type: "stay",
+    });
   });
 });

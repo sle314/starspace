@@ -52,35 +52,50 @@ export function useGame() {
     setStatus("failed");
   };
 
+  const open = (puzzleSize: number, seed: number) => {
+    setSize(puzzleSize);
+    void load(puzzleSize, seed);
+  };
+
+  /** Stops any puzzle being made, leaving the board or menu on screen as it is. */
+  const stop = () => {
+    job.current?.cancel();
+    setStatus("idle");
+  };
+
+  /** Stops any puzzle being made and shows the menu. */
+  const leave = () => {
+    stop();
+    showMenu();
+  };
+
   // Opens the puzzle the address names, if any, so a reload keeps the same puzzle.
   const openRequested = useEffectEvent(() => {
     const requested = requestedPuzzle(window.location.search);
-    if (!requested) return;
-    setSize(requested.size);
-    void load(requested.size, requested.seed);
+    if (requested) open(requested.size, requested.seed);
   });
   useEffect(() => {
     openRequested();
     return () => job.current?.cancel();
   }, []);
 
+  const generating = status === "generating";
   return {
     size,
     puzzle,
     boardKey: puzzle ? puzzleSearch(puzzle) : "",
-    generating: status === "generating",
+    generating,
     failed: status === "failed",
     returnedToMenu,
-    canShrink: size > MIN_SIZE,
-    canGrow: size < MAX_SIZE,
+    shrinkDisabled: generating || size <= MIN_SIZE,
+    growDisabled: generating || size >= MAX_SIZE,
     shrink: () => setSize((current) => clampSize(current - 1)),
     grow: () => setSize((current) => clampSize(current + 1)),
     start: () => void load(size, null),
     newPuzzle: () => void load(puzzle?.size ?? size, null),
-    back: () => {
-      job.current?.cancel();
-      setStatus("idle");
-      showMenu();
-    },
+    open,
+    back: leave,
+    cancel: leave,
+    keep: stop,
   };
 }

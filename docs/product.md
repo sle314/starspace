@@ -17,12 +17,15 @@ with no account and nothing to install.
 - Placing a star greys out every cell it rules out: its row, column, region and neighbours.
 - Stars that break a rule are marked in red.
 - Hint shows the next step and why it follows, naming rows, columns and regions; each
-  region's number is drawn in its first cell. Undo takes back a move; Start over clears the
-  board, as a move Undo can take back too.
+  region's number is drawn in its first cell. When it finds no step of reasoning, it reveals
+  a star of the solution. A hint stays until the next move, hint, Undo or Start over. Undo
+  takes back a move; Start over clears the board, as a move Undo can take back too.
 - On a keyboard, the arrow keys (and Home and End) move between cells; Enter or Space taps one.
-- Grids from 4×4 to 16×16. Bigger grids are harder and take longer to make.
+- Grids from 4×4 to 16×16. Bigger grids are harder and take longer to make; Cancel stops
+  the making and returns to the menu.
 - Each puzzle is made from a seed, which the address keeps (`?size=8&seed=…`), so a reload
-  or a shared link gives the same puzzle.
+  or a shared link gives the same puzzle; the browser's Back and Forward buttons bring back
+  the puzzle, or the menu, that the address names.
 
 ## Intent
 

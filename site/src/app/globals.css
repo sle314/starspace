@@ -40,6 +40,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-star: var(--star);
+  --color-star-conflict: var(--star-conflict);
   --color-cross: var(--cross);
   --color-region-0: var(--region-0);
   --color-region-1: var(--region-1);
@@ -104,7 +105,9 @@
      hues are 22.5° apart; each region turns 67.5° from the last and alternates lightness, so any
      two of the same lightness are at least 45° apart. Starting at 135° leaves the two hues
      closest to the star (67.5°, 90°) to grids of 11 and up. */
-  --star: oklch(0.7 0.17 70);
+  /* The star marks are dark enough for 3:1 contrast against every light region fill. */
+  --star: oklch(0.5 0.11 65);
+  --star-conflict: oklch(0.5 0.19 27);
   --cross: oklch(0.3 0 0 / 55%);
   --region-0: oklch(0.86 0.075 135);
   --region-1: oklch(0.8 0.075 202.5);
@@ -158,6 +161,7 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
   --star: oklch(0.86 0.17 90);
+  --star-conflict: oklch(0.704 0.191 22.216);
   --cross: oklch(1 0 0 / 60%);
   --region-0: oklch(0.42 0.08 135);
   --region-1: oklch(0.37 0.08 202.5);
@@ -199,6 +203,18 @@
     outline: 2px solid var(--foreground);
     outline-offset: 2px;
     border-radius: 0.25rem;
+  }
+}
+
+/* Asked for less motion, every animation and transition ends at once, on its last frame.
+   Outside any layer, so it wins over Tailwind's utilities without !important. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
   }
 }
 

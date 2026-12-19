@@ -12,12 +12,16 @@ export interface Edges {
   left: boolean;
 }
 
+/** Which corner of the grid a cell fills, if any; the grid's corners are rounded. */
+export type GridCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
 export interface CellView {
   key: string;
   row: number;
   col: number;
   region: number;
   edges: Edges;
+  corner: GridCorner | null;
   state: CellState;
   conflict: boolean;
   hinted: boolean;
@@ -80,6 +84,13 @@ export function cellEdges(regions: number[][], row: number, col: number): Edges 
   };
 }
 
+export function gridCorner(row: number, col: number, size: number): GridCorner | null {
+  const last = size - 1;
+  const vertical = row === 0 ? "top" : row === last ? "bottom" : null;
+  const horizontal = col === 0 ? "left" : col === last ? "right" : null;
+  return vertical && horizontal ? `${vertical}-${horizontal}` : null;
+}
+
 /** Everything the board shows, worked out from the puzzle and the player's progress. */
 export function boardView(
   puzzle: Puzzle,
@@ -103,6 +114,7 @@ export function boardView(
         col,
         region,
         edges: cellEdges(puzzle.regions, row, col),
+        corner: gridCorner(row, col, puzzle.size),
         state,
         conflict,
         hinted,

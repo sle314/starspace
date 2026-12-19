@@ -5,7 +5,13 @@ import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
 import type { HintKind } from "@/game/hints";
 import { getHint } from "@/game/hints";
 import { solutionGrid } from "@/game/solver";
-import { boardView, cellEdges, focusTarget, regionNumberCells } from "@/play/board.helpers";
+import {
+  boardView,
+  cellEdges,
+  focusTarget,
+  gridCorner,
+  regionNumberCells,
+} from "@/play/board.helpers";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages, namespace: "board" });
@@ -30,6 +36,17 @@ describe("cellEdges", () => {
       bottom: false,
       left: false,
     });
+  });
+});
+
+describe("gridCorner", () => {
+  it("names the four corner cells and no other", () => {
+    expect(gridCorner(0, 0, 5)).toBe("top-left");
+    expect(gridCorner(0, 4, 5)).toBe("top-right");
+    expect(gridCorner(4, 0, 5)).toBe("bottom-left");
+    expect(gridCorner(4, 4, 5)).toBe("bottom-right");
+    expect(gridCorner(0, 2, 5)).toBeNull();
+    expect(gridCorner(2, 0, 5)).toBeNull();
   });
 });
 

@@ -101,6 +101,7 @@ export function Board({
               key={cell.key}
               region={cell.region}
               edges={cell.edges}
+              corner={cell.corner}
               hinted={cell.hinted}
               solved={solved}
               label={cell.label}

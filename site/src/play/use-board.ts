@@ -4,8 +4,6 @@ import { getHint, type Hint } from "@/game/hints";
 import type { Position, Puzzle } from "@/game/puzzle";
 import { type BoardText, boardView, cellKey, focusTarget } from "@/play/board.helpers";
 
-const HINT_SHOWN_MS = 6000;
-
 type Action = { type: "tap"; row: number; col: number } | { type: "undo" } | { type: "restart" };
 
 export function useBoard(puzzle: Puzzle, t: BoardText) {
@@ -25,12 +23,6 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
   const cellElements = useRef(new Map<string, HTMLButtonElement>());
   const nextButton = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!hint) return;
-    const timer = setTimeout(() => setHint(null), HINT_SHOWN_MS);
-    return () => clearTimeout(timer);
-  }, [hint]);
-
   // The board replaces the menu or the last board, whose focused button is gone.
   useEffect(() => {
     cellElements.current.get(cellKey([0, 0]))?.focus();
@@ -40,6 +32,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
     if (board.solved) nextButton.current?.focus();
   }, [board.solved]);
 
+  // A hint describes the board it was asked on, so it stays until the board changes.
   const act = (action: Action) => {
     setHint(null);
     dispatch(action);
