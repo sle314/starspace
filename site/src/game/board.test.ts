@@ -23,6 +23,21 @@ describe("board", () => {
     expect(board.grid.flat().every((state) => state === "empty")).toBe(true);
   });
 
+  it("undoes a star apart from a cross made before another move", () => {
+    let board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
+    board = tapCell(board, SMALL_REGIONS, 4, 4);
+    board = tapCell(board, SMALL_REGIONS, 0, 0);
+    expect(board.grid[0]?.[0]).toBe("star");
+    board = undo(board, SMALL_REGIONS);
+    expect(board.grid[0]?.[0]).toBe("cross");
+    expect(board.grid[4]?.[4]).toBe("cross");
+    board = undo(board, SMALL_REGIONS);
+    expect(board.grid[0]?.[0]).toBe("cross");
+    expect(board.grid[4]?.[4]).toBe("empty");
+    board = undo(board, SMALL_REGIONS);
+    expect(board.grid.flat().every((state) => state === "empty")).toBe(true);
+  });
+
   it("marks conflicts and detects the solved state", () => {
     let board = newBoard(5);
     for (const [row, col] of SMALL_STARS) {

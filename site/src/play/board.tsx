@@ -15,6 +15,7 @@ import {
   HintMessage,
   HintText,
   RulesReminder,
+  SolvedAnnouncement,
   SolvedOverlay,
   SolvedStar,
   SolvedTitle,
@@ -35,7 +36,20 @@ export function Board({
   onNewPuzzle: () => void;
 }) {
   const t = useTranslations("board");
-  const { size, cells, solved, moves, hintText, tap, undo, reset, showHint } = useBoard(puzzle, t);
+  const {
+    size,
+    cells,
+    solved,
+    moves,
+    hintText,
+    nextButton,
+    registerCell,
+    moveFocus,
+    tap,
+    undo,
+    reset,
+    showHint,
+  } = useBoard(puzzle, t);
   return (
     <BoardScreen>
       <BoardHeader>
@@ -87,7 +101,10 @@ export function Board({
               hinted={cell.hinted}
               solved={solved}
               label={cell.label}
+              tabIndex={cell.tabIndex}
+              ref={(element) => registerCell(cell.row, cell.col, element)}
               onClick={() => tap(cell.row, cell.col)}
+              onKeyDown={(event) => moveFocus(cell.row, cell.col, event)}
             >
               <CellMark state={cell.state} conflict={cell.conflict} solved={solved} />
             </CellButton>
@@ -97,12 +114,13 @@ export function Board({
           <SolvedOverlay>
             <SolvedStar />
             <SolvedTitle>{t("solved")}</SolvedTitle>
-            <Button onClick={onNewPuzzle} disabled={generating}>
+            <Button ref={nextButton} onClick={onNewPuzzle} disabled={generating}>
               {t("next")}
             </Button>
           </SolvedOverlay>
         )}
       </BoardFrame>
+      <SolvedAnnouncement>{solved && t("solved")}</SolvedAnnouncement>
       <RulesReminder>{t("rules")}</RulesReminder>
     </BoardScreen>
   );

@@ -43,7 +43,8 @@ export function generateInWorkers(size: number, seed: number, count: number): Pu
           fail(event.data.message);
         }
       };
-      worker.onerror = (event) => fail(event.message);
+      // A worker that fails to load reports no message.
+      worker.onerror = (event) => fail(event.message || "puzzle_worker_failed");
       const request: GenerateRequest = { size, seed: (seed + index) >>> 0 };
       worker.postMessage(request);
     });

@@ -12,6 +12,8 @@ describe("messages", () => {
   });
 
   it("names a cell for screen readers", () => {
-    expect(t("board.cell", { row: 2, col: 3, state: "star" })).toBe("Row 2, column 3, star");
+    expect(t("board.cell", { row: 2, col: 3, region: 4, state: "star" })).toBe(
+      "Row 2, column 3, region 4, star",
+    );
   });
 });

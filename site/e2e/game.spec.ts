@@ -19,15 +19,15 @@ test("a new puzzle can be made, and a cell cycles through cross, star and clear"
   await expect(page.getByRole("button", { name: /^Row \d+, column \d+, / })).toHaveCount(36);
 
   const first = cell(page, 1, 1);
-  await expect(first).toHaveAccessibleName("Row 1, column 1, empty");
+  await expect(first).toHaveAccessibleName(/, empty$/);
   await first.click();
-  await expect(first).toHaveAccessibleName("Row 1, column 1, crossed out");
+  await expect(first).toHaveAccessibleName(/, crossed out$/);
   await first.click();
-  await expect(first).toHaveAccessibleName("Row 1, column 1, star");
-  await expect(cell(page, 1, 2)).toHaveAccessibleName("Row 1, column 2, ruled out");
+  await expect(first).toHaveAccessibleName(/, star$/);
+  await expect(cell(page, 1, 2)).toHaveAccessibleName(/, ruled out$/);
   await first.click();
-  await expect(first).toHaveAccessibleName("Row 1, column 1, empty");
-  await expect(cell(page, 1, 2)).toHaveAccessibleName("Row 1, column 2, empty");
+  await expect(first).toHaveAccessibleName(/, empty$/);
+  await expect(cell(page, 1, 2)).toHaveAccessibleName(/, empty$/);
   await expect(page.getByText("3 moves")).toBeVisible();
 
   await page.getByRole("button", { name: messages.board.hint }).click();
@@ -57,11 +57,12 @@ test("a seeded puzzle can be solved, and survives a reload", async ({ page }) =>
     await cell(page, row, col).click();
     await cell(page, row, col).click();
   }
-  await expect(page.getByText(messages.board.solved, { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: messages.board.solved })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: messages.board.next })).toBeFocused();
   await expect(page.getByText(`${stars.length * 2} moves`)).toBeVisible();
 
   await page.getByRole("button", { name: messages.board.next }).click();
-  await expect(page.getByText(messages.board.solved, { exact: true })).toBeHidden();
+  await expect(page.getByText(messages.board.solved, { exact: true })).toHaveCount(0);
   await expect(page.getByText("No moves yet")).toBeVisible();
   await expect(page).not.toHaveURL(/seed=2024$/);
 });

@@ -1,5 +1,5 @@
 import { Lightbulb, Star, X } from "lucide-react";
-import type { ReactNode } from "react";
+import type { KeyboardEventHandler, ReactNode, Ref } from "react";
 import type { CellState } from "@/game/rules";
 import type { Edges } from "@/play/board.helpers";
 import { cn } from "@/shared/utils";
@@ -136,7 +136,10 @@ export function CellButton({
   hinted,
   solved,
   label,
+  tabIndex,
+  ref,
   onClick,
+  onKeyDown,
   children,
 }: {
   region: number;
@@ -144,15 +147,21 @@ export function CellButton({
   hinted: boolean;
   solved: boolean;
   label: string;
+  tabIndex: 0 | -1;
+  ref: Ref<HTMLButtonElement>;
   onClick: () => void;
+  onKeyDown: KeyboardEventHandler<HTMLButtonElement>;
   children: ReactNode;
 }) {
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={label}
       aria-disabled={solved}
+      tabIndex={tabIndex}
       onClick={onClick}
+      onKeyDown={onKeyDown}
       className={cn(
         "relative flex aspect-square items-center justify-center transition-transform focus-visible:z-10 focus-visible:rounded-none",
         REGIONS[region % REGIONS.length],
@@ -219,10 +228,15 @@ export function SolvedStar() {
 }
 
 export function SolvedTitle({ children }: { children: string }) {
+  return <p className="font-heading text-lg font-semibold tracking-tight">{children}</p>;
+}
+
+/** Always in the page, so screen readers announce the text the moment it appears. */
+export function SolvedAnnouncement({ children }: { children: ReactNode }) {
   return (
-    <p role="status" className="font-heading text-lg font-semibold tracking-tight">
+    <output aria-live="polite" className="sr-only">
       {children}
-    </p>
+    </output>
   );
 }
 

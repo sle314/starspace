@@ -33,16 +33,6 @@ describe("getHint", () => {
     expect(getHint(grid([[0, 1]]), solution, SMALL_REGIONS)?.kind).toBe("misplaced");
   });
 
-  it("crosses out cells next to a star when they are still empty", () => {
-    expect(getHint(grid([[2, 4]]), solution, SMALL_REGIONS)).toMatchObject({
-      row: 1,
-      col: 3,
-      action: "cross",
-      kind: "touchesStar",
-      values: { starRow: 3, starCol: 5 },
-    });
-  });
-
   it("reveals a star the player crossed out before deducing anything from it", () => {
     const crossed = grid([]);
     (crossed[3] as CellState[])[1] = "cross";

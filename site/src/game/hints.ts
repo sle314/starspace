@@ -1,5 +1,5 @@
 import { at, type Position, touches } from "@/game/puzzle";
-import { type CellState, neighbours, starsOf } from "@/game/rules";
+import { type CellState, starsOf } from "@/game/rules";
 
 /** Why a hint follows; each kind has a message under `hints` in messages/en.json. */
 export type HintKind =
@@ -8,10 +8,6 @@ export type HintKind =
   | "misplacedColumn"
   | "misplacedRegion"
   | "misplaced"
-  | "touchesStar"
-  | "rowDone"
-  | "columnDone"
-  | "regionDone"
   | "wouldEmptyRow"
   | "wouldEmptyColumn"
   | "wouldEmptyRegion"
@@ -55,8 +51,6 @@ export function getHint(
   return (
     misplacedStar(solution, regions, placed) ??
     crossedSolutionCell(grid, solution) ??
-    crossNextToStar(grid, placed) ??
-    crossInFinishedLine(grid, regions, placed) ??
     crossByElimination(grid, regions, placed) ??
     onlyCellLeft(grid, regions, placed) ??
     regionInOneLine(grid, regions, placed) ??
@@ -105,30 +99,6 @@ function crossedSolutionCell(grid: CellState[][], solution: boolean[][]): Hint |
     ([r, c]) => at(solution, r, c) && at(grid, r, c) === "cross",
   );
   return cell ? hint(cell, "star", "reveal") : null;
-}
-
-function crossNextToStar(grid: CellState[][], { stars }: Placed): Hint | null {
-  for (const star of stars) {
-    const cell = neighbours(grid.length, star).find(([r, c]) => at(grid, r, c) === "empty");
-    if (cell) {
-      return hint(cell, "cross", "touchesStar", { starRow: star[0] + 1, starCol: star[1] + 1 });
-    }
-  }
-  return null;
-}
-
-function crossInFinishedLine(grid: CellState[][], regions: number[][], placed: Placed) {
-  const empty = cells(grid.length).filter(([r, c]) => at(grid, r, c) === "empty");
-  const inRow = empty.find(([row]) => placed.rows.has(row));
-  if (inRow) return hint(inRow, "cross", "rowDone");
-  const byColumn = [...empty].sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  const inColumn = byColumn.find(([, col]) => placed.cols.has(col));
-  if (inColumn) return hint(inColumn, "cross", "columnDone");
-  const inRegion = empty.find(([r, c]) => placed.regions.has(at(regions, r, c)));
-  if (inRegion) {
-    return hint(inRegion, "cross", "regionDone", { region: at(regions, ...inRegion) + 1 });
-  }
-  return null;
 }
 
 /** Whether a star could still go in this cell, given the stars already placed. */

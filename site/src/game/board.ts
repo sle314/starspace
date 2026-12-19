@@ -1,4 +1,4 @@
-import { makeGrid } from "@/game/puzzle";
+import { makeGrid, type Position } from "@/game/puzzle";
 import {
   type CellState,
   findConflicts,
@@ -16,6 +16,8 @@ export interface Board {
   moves: number;
   /** Earlier grids of the player's own marks, newest last, for undo. */
   history: CellState[][][];
+  /** The cell the last tap crossed out: a star tapped there next joins that move, for undo. */
+  crossed: Position | null;
 }
 
 export function newBoard(size: number): Board {
@@ -25,6 +27,7 @@ export function newBoard(size: number): Board {
     solved: false,
     moves: 0,
     history: [],
+    crossed: null,
   };
 }
 
@@ -39,15 +42,14 @@ export function tapCell(board: Board, regions: number[][], row: number, col: num
   const marks = withoutAutoCrosses(board.grid);
   const line = marks[row] as CellState[];
   const next = nextMark(line[col] as CellState);
-  // A star takes two taps; one undo takes back both, so the stored grid is the one before
-  // the cross.
+  const joinsCross = next === "star" && board.crossed?.[0] === row && board.crossed[1] === col;
   const before = marks.map((cells) => [...cells]);
-  if (next === "star") (before[row] as CellState[])[col] = "empty";
   line[col] = next;
   return {
     ...settle(marks, regions),
     moves: board.moves + 1,
-    history: [...board.history, before],
+    history: joinsCross ? board.history : [...board.history, before],
+    crossed: next === "cross" ? [row, col] : null,
   };
 }
 
@@ -58,5 +60,6 @@ export function undo(board: Board, regions: number[][]): Board {
     ...settle(previous, regions),
     moves: board.moves + 1,
     history: board.history.slice(0, -1),
+    crossed: null,
   };
 }

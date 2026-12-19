@@ -1,4 +1,4 @@
-import { at, inGrid, makeGrid, type Position, touches } from "@/game/puzzle";
+import { at, makeGrid, type Position, touches } from "@/game/puzzle";
 
 /** What a cell shows. `auto-cross` is a cell ruled out by a star, which the player never set. */
 export type CellState = "empty" | "cross" | "star" | "auto-cross";
@@ -73,14 +73,4 @@ export function isSolved(grid: CellState[][], regions: number[][]): boolean {
   if (!distinct(stars.map(([, col]) => col))) return false;
   if (!distinct(stars.map(([row, col]) => at(regions, row, col)))) return false;
   return !stars.some((a, i) => stars.slice(i + 1).some((b) => touches(a, b)));
-}
-
-export function neighbours(size: number, [row, col]: Position): Position[] {
-  const cells: Position[] = [];
-  for (let dr = -1; dr <= 1; dr++) {
-    for (let dc = -1; dc <= 1; dc++) {
-      if ((dr || dc) && inGrid(size, row + dr, col + dc)) cells.push([row + dr, col + dc]);
-    }
-  }
-  return cells;
 }

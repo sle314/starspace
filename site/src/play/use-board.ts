@@ -1,8 +1,8 @@
-import { useEffect, useReducer, useState } from "react";
+import { type KeyboardEvent, useEffect, useReducer, useRef, useState } from "react";
 import { type Board, newBoard, tapCell, undo } from "@/game/board";
 import { getHint, type Hint } from "@/game/hints";
-import type { Puzzle } from "@/game/puzzle";
-import { type BoardText, boardView } from "@/play/board.helpers";
+import type { Position, Puzzle } from "@/game/puzzle";
+import { type BoardText, boardView, cellKey, focusTarget } from "@/play/board.helpers";
 
 const HINT_SHOWN_MS = 6000;
 
@@ -19,6 +19,9 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
     newBoard,
   );
   const [hint, setHint] = useState<Hint | null>(null);
+  const [focused, setFocused] = useState<Position>([0, 0]);
+  const cellElements = useRef(new Map<string, HTMLButtonElement>());
+  const nextButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!hint) return;
@@ -26,11 +29,35 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
     return () => clearTimeout(timer);
   }, [hint]);
 
+  useEffect(() => {
+    if (board.solved) nextButton.current?.focus();
+  }, [board.solved]);
+
+  const act = (action: Action) => {
+    setHint(null);
+    dispatch(action);
+  };
+
   return {
-    ...boardView(puzzle, board, hint, t),
-    tap: (row: number, col: number) => dispatch({ type: "tap", row, col }),
-    undo: () => dispatch({ type: "undo" }),
-    reset: () => dispatch({ type: "reset" }),
+    ...boardView(puzzle, board, hint, focused, t),
+    nextButton,
+    registerCell: (row: number, col: number, element: HTMLButtonElement | null) => {
+      if (element) cellElements.current.set(cellKey([row, col]), element);
+      else cellElements.current.delete(cellKey([row, col]));
+    },
+    moveFocus: (row: number, col: number, event: KeyboardEvent) => {
+      const target = focusTarget(event.key, [row, col], puzzle.size);
+      if (!target) return;
+      event.preventDefault();
+      setFocused(target);
+      cellElements.current.get(cellKey(target))?.focus();
+    },
+    tap: (row: number, col: number) => {
+      setFocused([row, col]);
+      act({ type: "tap", row, col });
+    },
+    undo: () => act({ type: "undo" }),
+    reset: () => act({ type: "reset" }),
     showHint: () => {
       if (!board.solved) setHint(getHint(board.grid, puzzle.solution, puzzle.regions));
     },

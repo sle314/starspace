@@ -17,6 +17,11 @@ export function useGame() {
   const [status, setStatus] = useState<Status>("idle");
   const job = useRef<PuzzleJob | null>(null);
 
+  const showMenu = () => {
+    setPuzzle(null);
+    window.history.replaceState(null, "", window.location.pathname);
+  };
+
   /** Makes a puzzle; a random one gets a second try on a fresh seed, a requested one doesn't. */
   const load = async (puzzleSize: number, seed: number | null) => {
     job.current?.cancel();
@@ -38,6 +43,8 @@ export function useGame() {
         console.warn("puzzle_generation_failed", { size: puzzleSize, seed: attempt, message });
       }
     }
+    // The menu is where a failure is shown, also when it came from a solved board.
+    showMenu();
     setStatus("failed");
   };
 
@@ -66,8 +73,9 @@ export function useGame() {
     start: () => load(size, null),
     newPuzzle: () => load(puzzle?.size ?? size, null),
     back: () => {
-      setPuzzle(null);
-      window.history.replaceState(null, "", window.location.pathname);
+      job.current?.cancel();
+      setStatus("idle");
+      showMenu();
     },
   };
 }
