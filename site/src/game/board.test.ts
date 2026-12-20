@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newBoard, restart, tapCell, undo } from "@/game/board";
+import { crossCells, newBoard, restart, tapCell, undo } from "@/game/board";
 import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
 
 describe("board", () => {
@@ -47,6 +47,44 @@ describe("board", () => {
     expect(board.grid[4]?.[4]).toBe("empty");
     board = undo(board, SMALL_REGIONS);
     expect(board.grid.flat().every((state) => state === "empty")).toBe(true);
+  });
+
+  it("crosses out many cells as one move that undo takes back", () => {
+    let board = tapCell(newBoard(5), SMALL_REGIONS, 2, 2);
+    board = crossCells(board, SMALL_REGIONS, [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+    ]);
+    expect(board.grid[0]?.slice(0, 3)).toEqual(["cross", "cross", "cross"]);
+    expect(board.moves).toBe(2);
+    board = undo(board, SMALL_REGIONS);
+    expect(board.grid[0]?.slice(0, 3)).toEqual(["empty", "empty", "empty"]);
+    expect(board.grid[2]?.[2]).toBe("cross");
+  });
+
+  it("leaves stars, crosses and ruled-out cells as they are when crossing out", () => {
+    let board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
+    board = tapCell(board, SMALL_REGIONS, 0, 0);
+    board = tapCell(board, SMALL_REGIONS, 4, 4);
+    board = crossCells(board, SMALL_REGIONS, [
+      [0, 0],
+      [0, 1],
+      [4, 4],
+      [3, 3],
+    ]);
+    expect(board.grid[0]?.[0]).toBe("star");
+    expect(board.grid[3]?.[3]).toBe("cross");
+    // Still ruled out by the star, so it clears with it rather than staying crossed.
+    expect(board.grid[0]?.[1]).toBe("auto-cross");
+    board = tapCell(board, SMALL_REGIONS, 0, 0);
+    expect(board.grid[0]?.[1]).toBe("empty");
+  });
+
+  it("makes no move when there is nothing to cross out", () => {
+    const board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
+    expect(crossCells(board, SMALL_REGIONS, [[0, 0]])).toBe(board);
+    expect(crossCells(board, SMALL_REGIONS, [])).toBe(board);
   });
 
   it("starts over as one move that undo takes back", () => {

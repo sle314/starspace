@@ -124,6 +124,146 @@ test("a board can be played from the keyboard, with undo and start over", async 
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("dragging crosses out the cells passed, as one move undo takes back", async ({ page }) => {
+  await page.goto("/?size=6&seed=2024");
+  await expect(page.getByText("No moves yet")).toBeVisible();
+  const centre = async (row: number, col: number) => {
+    const box = await cell(page, row, col).boundingBox();
+    if (!box) throw new Error("cell_not_on_screen");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const from = await centre(2, 1);
+  const via = await centre(2, 3);
+  const to = await centre(4, 3);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(via.x, via.y, { steps: 4 });
+  // One jump of two cells: the cell skipped between is crossed out too.
+  await page.mouse.move(to.x, to.y);
+  await page.mouse.up();
+
+  const passed = [cell(page, 2, 1), cell(page, 2, 2), cell(page, 2, 3)];
+  const jumped = [cell(page, 3, 3), cell(page, 4, 3)];
+  for (const crossed of [...passed, ...jumped]) {
+    await expect(crossed).toHaveAccessibleName(/, crossed out$/);
+  }
+  await expect(cell(page, 2, 4)).toHaveAccessibleName(/, empty$/);
+  await expect(page.getByText("1 move", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: messages.board.undo }).click();
+  for (const crossed of [...passed, ...jumped]) {
+    await expect(crossed).toHaveAccessibleName(/, empty$/);
+  }
+
+  // A press taken straight off the board's left edge and let go there ends: moving back over
+  // the board paints nothing, nor does a later press that begins off the board.
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 80, from.y, { steps: 4 });
+  await page.mouse.up();
+  await page.mouse.move(via.x, via.y, { steps: 4 });
+  for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x - 80, from.y, { steps: 4 });
+  await page.mouse.up();
+  await cell(page, 5, 5).press("Enter");
+  await page.mouse.down();
+  await page.mouse.move(via.x, via.y, { steps: 4 });
+  await page.mouse.up();
+  for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
+  await expect(cell(page, 5, 5)).toHaveAccessibleName(/, crossed out$/);
+  await expect(page.getByText("3 moves", { exact: true })).toBeVisible();
+
+  // A second finger (a pinch) or a cancelled press takes the drag back, as no move.
+  const grid = page.getByRole("group", { name: messages.board.grid });
+  for (const interrupt of ["secondFinger", "cancel"] as const) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(via.x, via.y, { steps: 4 });
+    await expect(cell(page, 2, 2)).toHaveAccessibleName(/, crossed out$/);
+    await grid.evaluate(
+      (element, { kind, point }) => {
+        if (kind === "secondFinger") {
+          const init = { bubbles: true, isPrimary: false, pointerId: 99, pointerType: "touch" };
+          element.dispatchEvent(new PointerEvent("pointerdown", { ...init, ...point }));
+        } else {
+          // The mouse's pointer id in Chromium.
+          window.dispatchEvent(
+            new PointerEvent("pointercancel", { pointerId: 1, isPrimary: true }),
+          );
+        }
+      },
+      { kind: interrupt, point: to },
+    );
+    for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
+    await page.mouse.up();
+    await expect(page.getByText("3 moves", { exact: true })).toBeVisible();
+  }
+
+  // A touch browser may send the drag's click well after the finger lifts: still not a tap.
+  // A click some time later, such as a screen reader's, is a tap again.
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(via.x, via.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out$/);
+  const clickLater = (milliseconds: number) =>
+    cell(page, 2, 3).evaluate(
+      (button, wait) =>
+        new Promise<void>((resolve) =>
+          setTimeout(() => {
+            (button as HTMLButtonElement).click();
+            resolve();
+          }, wait),
+        ),
+      milliseconds,
+    );
+  await clickLater(100);
+  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out$/);
+  await clickLater(600);
+  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, star$/);
+  await page.getByRole("button", { name: messages.board.undo }).click();
+  await page.getByRole("button", { name: messages.board.undo }).click();
+  for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
+
+  // A drag that leaves the board and comes back elsewhere crosses only what it passes over
+  // the board, not a line across the gap.
+  const leftOf = (point: { x: number; y: number }) => ({ x: point.x - 80, y: point.y });
+  const back = await centre(5, 1);
+  const beside = await centre(5, 2);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(via.x, via.y, { steps: 4 });
+  await page.mouse.move(from.x, from.y, { steps: 4 });
+  await page.mouse.move(leftOf(from).x, leftOf(from).y, { steps: 4 });
+  await page.mouse.move(leftOf(back).x, leftOf(back).y, { steps: 4 });
+  await page.mouse.move(back.x, back.y, { steps: 4 });
+  await page.mouse.move(beside.x, beside.y, { steps: 4 });
+  await page.mouse.up();
+  for (const crossed of [...passed, cell(page, 5, 1), cell(page, 5, 2)]) {
+    await expect(crossed).toHaveAccessibleName(/, crossed out$/);
+  }
+  await expect(cell(page, 3, 1)).toHaveAccessibleName(/, empty$/);
+  await expect(cell(page, 4, 1)).toHaveAccessibleName(/, empty$/);
+  await page.getByRole("button", { name: messages.board.undo }).click();
+
+  // A move made while the press is held (here, from the keyboard) ends the drag and stays.
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await page.mouse.move(via.x, via.y, { steps: 4 });
+  await page.mouse.up();
+  await expect(cell(page, 2, 1)).toHaveAccessibleName(/, star$/);
+  await expect(cell(page, 2, 2)).toHaveAccessibleName(/, ruled out$/);
+  await page.getByRole("button", { name: messages.board.undo }).click();
+
+  // A plain click still cycles the cell it lands on.
+  await cell(page, 2, 3).click();
+  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out$/);
+});
+
 test("Back and Forward follow the address between boards and the menu", async ({ page }) => {
   await page.goto("/?size=6&seed=2024");
   await expect(page.getByText("No moves yet")).toBeVisible();

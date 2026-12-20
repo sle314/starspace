@@ -60,6 +60,52 @@ export function focusTarget(key: string, [row, col]: Position, size: number): Po
   return null;
 }
 
+/** The cell under a point on a size × size grid drawn in `box`, or null outside it. */
+export function cellAt(
+  x: number,
+  y: number,
+  box: { left: number; top: number; width: number; height: number },
+  size: number,
+): Position | null {
+  const row = Math.floor(((y - box.top) / box.height) * size);
+  const col = Math.floor(((x - box.left) / box.width) * size);
+  return row >= 0 && row < size && col >= 0 && col < size ? [row, col] : null;
+}
+
+/** A drag's path once the pointer is over `cell`. A pointer can skip cells between two
+ * moves when it is quick, so with `fillGap` the cells on a straight line from the last one
+ * join too; without it (the pointer came back from outside the grid) only `cell` does.
+ * Returns `path` itself while the pointer stays on its last cell. */
+export function extendPath(
+  path: readonly Position[],
+  cell: Position,
+  fillGap: boolean,
+): readonly Position[] {
+  const last = path.at(-1);
+  if (!last) return [cell];
+  const [fromRow, fromCol] = last;
+  const steps = Math.max(Math.abs(cell[0] - fromRow), Math.abs(cell[1] - fromCol));
+  if (steps === 0) return path;
+  if (!fillGap) return [...path, cell];
+  const between = Array.from({ length: steps }, (_, index): Position => {
+    const share = (index + 1) / steps;
+    return [
+      Math.round(fromRow + (cell[0] - fromRow) * share),
+      Math.round(fromCol + (cell[1] - fromCol) * share),
+    ];
+  });
+  return [...path, ...between];
+}
+
+/** How long after a drag ends a click is still the drag's own: touch browsers may send it
+ * well after the finger lifts. */
+export const DRAG_CLICK_MS = 500;
+
+/** Whether a click is the one a drag that ended at `dragEnd` sends, so not a tap. */
+export function isDragClick(dragEnd: number | null, now: number): boolean {
+  return dragEnd !== null && now - dragEnd < DRAG_CLICK_MS;
+}
+
 export function cellEdges(regions: number[][], row: number, col: number): Edges {
   const region = at(regions, row, col);
   const differs = (r: number, c: number) => regions[r]?.[c] !== region;

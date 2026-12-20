@@ -53,6 +53,22 @@ export function tapCell(board: Board, regions: number[][], row: number, col: num
   };
 }
 
+/** Crosses out each of `cells` the player left empty, as one move that undo takes back.
+ * Stars, crosses and cells a star rules out stay as they are. */
+export function crossCells(board: Board, regions: number[][], cells: readonly Position[]): Board {
+  const fresh = cells.filter(([row, col]) => at(board.grid, row, col) === "empty");
+  if (board.solved || fresh.length === 0) return board;
+  const marks = withoutAutoCrosses(board.grid);
+  const before = marks.map((line) => [...line]);
+  for (const [row, col] of fresh) (marks[row] as CellState[])[col] = "cross";
+  return {
+    ...settle(marks, regions),
+    moves: board.moves + 1,
+    history: [...board.history, before],
+    crossed: null,
+  };
+}
+
 export function undo(board: Board, regions: number[][]): Board {
   const previous = board.history.at(-1);
   if (board.solved || !previous) return board;

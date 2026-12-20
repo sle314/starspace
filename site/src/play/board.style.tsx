@@ -1,5 +1,5 @@
 import { Lightbulb, LoaderCircle, Star, X } from "lucide-react";
-import type { KeyboardEventHandler, ReactNode, Ref } from "react";
+import type { KeyboardEventHandler, PointerEventHandler, ReactNode, Ref } from "react";
 import type { CellState } from "@/game/rules";
 import type { Edges, GridCorner } from "@/play/board.helpers";
 import { cn } from "@/shared/utils";
@@ -76,18 +76,26 @@ export function BoardGrid({
   size,
   solved,
   label,
+  onPointerDown,
+  onPointerMove,
   children,
 }: {
   size: number;
   solved: boolean;
   label: string;
+  onPointerDown: PointerEventHandler<HTMLElement>;
+  onPointerMove: PointerEventHandler<HTMLElement>;
   children: ReactNode;
 }) {
   return (
+    // A finger dragging over the board crosses out cells instead of scrolling; two fingers
+    // still zoom, as small cells on a phone need it.
     <fieldset
       aria-label={label}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
       className={cn(
-        "m-0 grid w-full min-w-0 border-0 p-0 overflow-hidden rounded-xl shadow-lg ring-2 ring-grid-line transition-opacity duration-300 animate-in fade-in zoom-in-95 motion-reduce:animate-none",
+        "m-0 grid touch-pinch-zoom select-none w-full min-w-0 border-0 p-0 overflow-hidden rounded-xl shadow-lg ring-2 ring-grid-line transition-opacity duration-300 animate-in fade-in zoom-in-95 motion-reduce:animate-none",
         COLUMNS[size],
         solved && "opacity-85",
       )}
@@ -186,8 +194,7 @@ export function CellButton({
       onKeyDown={onKeyDown}
       className={cn(
         // The grid clips its cells to its rounded corners, so the focus outline is drawn inside.
-        // `touch-manipulation`: a quick second tap places a star rather than zooming on phones.
-        "relative flex aspect-square touch-manipulation items-center justify-center transition-transform focus-visible:z-10 focus-visible:rounded-none focus-visible:-outline-offset-2",
+        "relative flex aspect-square items-center justify-center transition-transform focus-visible:z-10 focus-visible:rounded-none focus-visible:-outline-offset-2",
         REGIONS[region % REGIONS.length],
         edgeClasses(edges),
         corner && CORNERS[corner],

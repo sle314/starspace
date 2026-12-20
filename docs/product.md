@@ -15,6 +15,8 @@ with no account and nothing to install.
 
 - Tap a cell once to cross it out, a second time to place a star, a third time to clear it.
   A cell a star rules out already shows a cross, so one tap places a star there.
+- Drag from an empty or crossed-out cell to cross out every empty cell the pointer passes,
+  as one move Undo takes back; stars stay. A drag that starts on a star does nothing.
 - Placing a star crosses out every cell it rules out: its row, column, region and neighbours.
 - Stars that break a rule are marked in red.
 - Hint shows the next step and why it follows, naming rows, columns and regions; the

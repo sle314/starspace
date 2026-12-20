@@ -5,7 +5,16 @@ import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
 import type { HintKind } from "@/game/hints";
 import { getHint } from "@/game/hints";
 import { solutionGrid } from "@/game/solver";
-import { boardView, cellEdges, focusTarget, gridCorner } from "@/play/board.helpers";
+import {
+  boardView,
+  cellAt,
+  cellEdges,
+  DRAG_CLICK_MS,
+  extendPath,
+  focusTarget,
+  gridCorner,
+  isDragClick,
+} from "@/play/board.helpers";
 import messages from "../../messages/en.json";
 
 const t = createTranslator({ locale: "en", messages, namespace: "board" });
@@ -58,6 +67,75 @@ describe("focusTarget", () => {
     expect(focusTarget("Home", [2, 3], 5)).toEqual([2, 0]);
     expect(focusTarget("End", [2, 3], 5)).toEqual([2, 4]);
     expect(focusTarget("Enter", [2, 3], 5)).toBeNull();
+  });
+});
+
+describe("cellAt", () => {
+  const box = { left: 100, top: 50, width: 500, height: 500 };
+
+  it("finds the cell under a point", () => {
+    expect(cellAt(101, 51, box, 5)).toEqual([0, 0]);
+    expect(cellAt(350, 160, box, 5)).toEqual([1, 2]);
+    expect(cellAt(599, 549, box, 5)).toEqual([4, 4]);
+  });
+
+  it("finds none outside the grid", () => {
+    expect(cellAt(99, 60, box, 5)).toBeNull();
+    expect(cellAt(200, 550, box, 5)).toBeNull();
+    expect(cellAt(600, 60, box, 5)).toBeNull();
+  });
+});
+
+describe("extendPath", () => {
+  it("starts with the first cell and adds each new one", () => {
+    const start = extendPath([], [1, 1], true);
+    expect(start).toEqual([[1, 1]]);
+    expect(extendPath(start, [1, 2], true)).toEqual([
+      [1, 1],
+      [1, 2],
+    ]);
+  });
+
+  it("keeps the same path while the pointer stays on its last cell", () => {
+    const path = [[1, 1]] as const;
+    expect(extendPath(path, [1, 1], true)).toBe(path);
+  });
+
+  it("fills in cells a quick pointer skipped", () => {
+    expect(extendPath([[0, 0]], [0, 3], true)).toEqual([
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+    ]);
+    expect(extendPath([[0, 0]], [2, 2], true)).toEqual([
+      [0, 0],
+      [1, 1],
+      [2, 2],
+    ]);
+  });
+});
+
+describe("extendPath without filling the gap", () => {
+  it("adds only the cell the pointer came back in at", () => {
+    expect(extendPath([[1, 0]], [4, 0], false)).toEqual([
+      [1, 0],
+      [4, 0],
+    ]);
+    const path = [[4, 0]] as const;
+    expect(extendPath(path, [4, 0], false)).toBe(path);
+  });
+});
+
+describe("isDragClick", () => {
+  it("takes a click soon after a drag ended for the drag's own", () => {
+    expect(isDragClick(1000, 1000)).toBe(true);
+    expect(isDragClick(1000, 1000 + DRAG_CLICK_MS - 1)).toBe(true);
+  });
+
+  it("takes a later click, or one with no drag before it, for a tap", () => {
+    expect(isDragClick(1000, 1000 + DRAG_CLICK_MS)).toBe(false);
+    expect(isDragClick(null, 1000)).toBe(false);
   });
 });
 

@@ -48,6 +48,8 @@ export function Board({
     registerCell,
     moveFocus,
     tap,
+    startDrag,
+    moveDrag,
     undo,
     restart,
     showHint,
@@ -94,7 +96,13 @@ export function Board({
       </BoardHeader>
       <HintMessage>{hintText && <HintText key={hintKey}>{hintText}</HintText>}</HintMessage>
       <BoardFrame>
-        <BoardGrid size={size} solved={solved} label={t("grid")}>
+        <BoardGrid
+          size={size}
+          solved={solved}
+          label={t("grid")}
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+        >
           {cells.map((cell) => (
             <CellButton
               key={cell.key}
