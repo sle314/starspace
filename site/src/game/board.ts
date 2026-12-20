@@ -1,4 +1,4 @@
-import { makeGrid, type Position } from "@/game/puzzle";
+import { at, makeGrid, type Position } from "@/game/puzzle";
 import {
   type CellState,
   findConflicts,
@@ -41,7 +41,7 @@ export function tapCell(board: Board, regions: number[][], row: number, col: num
   if (board.solved) return board;
   const marks = withoutAutoCrosses(board.grid);
   const line = marks[row] as CellState[];
-  const next = nextMark(line[col] as CellState);
+  const next = nextMark(at(board.grid, row, col));
   const joinsCross = next === "star" && board.crossed?.[0] === row && board.crossed[1] === col;
   const before = marks.map((cells) => [...cells]);
   line[col] = next;

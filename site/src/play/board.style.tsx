@@ -226,16 +226,12 @@ export function CellMark({
     );
   }
   if (state === "empty") return null;
-  // A cross ruled out by a star is thinner and fainter than one the player drew.
-  const auto = state === "auto-cross";
+  // A cross ruled out by a star looks like one the player drew; only its label tells them apart.
   return (
     <X
       aria-hidden="true"
-      strokeWidth={auto ? 2 : 3}
-      className={cn(
-        "size-[45%] text-cross drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)] animate-in fade-in zoom-in-75 duration-100 motion-reduce:animate-none",
-        auto && "opacity-50",
-      )}
+      strokeWidth={3}
+      className="size-[45%] text-cross drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)] animate-in fade-in zoom-in-75 duration-100 motion-reduce:animate-none"
     />
   );
 }

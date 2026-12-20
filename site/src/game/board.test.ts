@@ -16,6 +16,17 @@ describe("board", () => {
     expect(board.moves).toBe(3);
   });
 
+  it("puts a star straight on a ruled-out cell, as on a cross", () => {
+    let board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
+    board = tapCell(board, SMALL_REGIONS, 0, 0);
+    expect(board.grid[0]?.[1]).toBe("auto-cross");
+    board = tapCell(board, SMALL_REGIONS, 0, 1);
+    expect(board.grid[0]?.[1]).toBe("star");
+    expect(board.conflicts[0]?.[1]).toBe(true);
+    board = undo(board, SMALL_REGIONS);
+    expect(board.grid[0]?.[1]).toBe("auto-cross");
+  });
+
   it("undoes a star in one step, back to before its cross", () => {
     let board = tapCell(newBoard(5), SMALL_REGIONS, 2, 2);
     board = tapCell(board, SMALL_REGIONS, 2, 2);
@@ -65,13 +76,9 @@ describe("board", () => {
   });
 
   it("flags two touching stars", () => {
-    let board = newBoard(5);
-    for (const [row, col] of [
-      [0, 0],
-      [1, 1],
-    ] as const) {
-      board = tapCell(tapCell(board, SMALL_REGIONS, row, col), SMALL_REGIONS, row, col);
-    }
+    let board = tapCell(tapCell(newBoard(5), SMALL_REGIONS, 0, 0), SMALL_REGIONS, 0, 0);
+    // Ruled out by the first star, so one tap puts the second there.
+    board = tapCell(board, SMALL_REGIONS, 1, 1);
     expect(board.conflicts[0]?.[0]).toBe(true);
     expect(board.conflicts[1]?.[1]).toBe(true);
   });

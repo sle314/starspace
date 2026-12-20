@@ -41,10 +41,15 @@ test("a new puzzle can be made, and a cell cycles through cross, star and clear"
   await first.click();
   await expect(first).toHaveAccessibleName(/, star$/);
   await expect(cell(page, 1, 2)).toHaveAccessibleName(/, ruled out$/);
+  // A ruled-out cell looks crossed, so a tap puts a star there, as on a cross.
+  await cell(page, 1, 2).click();
+  await expect(cell(page, 1, 2)).toHaveAccessibleName(/, star breaking a rule$/);
+  await cell(page, 1, 2).click();
+  await expect(cell(page, 1, 2)).toHaveAccessibleName(/, ruled out$/);
   await first.click();
   await expect(first).toHaveAccessibleName(/, empty$/);
   await expect(cell(page, 1, 2)).toHaveAccessibleName(/, empty$/);
-  await expect(page.getByText("3 moves")).toBeVisible();
+  await expect(page.getByText("5 moves")).toBeVisible();
 
   await page.getByRole("button", { name: messages.board.hint }).click();
   await expect(page.getByRole("status").filter({ hasText: /\w/ })).toBeVisible();

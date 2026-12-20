@@ -74,13 +74,9 @@ describe("boardView", () => {
   });
 
   it("calls out conflicting stars and words the hint", () => {
-    let board = newBoard(5);
-    for (const [row, col] of [
-      [0, 0],
-      [1, 1],
-    ] as const) {
-      board = tapCell(tapCell(board, SMALL_REGIONS, row, col), SMALL_REGIONS, row, col);
-    }
+    let board = tapCell(tapCell(newBoard(5), SMALL_REGIONS, 0, 0), SMALL_REGIONS, 0, 0);
+    // Ruled out by the first star, so one tap puts the second there.
+    board = tapCell(board, SMALL_REGIONS, 1, 1);
     const hint = getHint(board.grid, puzzle.solution, SMALL_REGIONS);
     const view = boardView(puzzle, board, hint, [0, 0], t);
     expect(view.hintText).toContain("row 2, column 2");

@@ -14,7 +14,8 @@ with no account and nothing to install.
 ## Playing
 
 - Tap a cell once to cross it out, a second time to place a star, a third time to clear it.
-- Placing a star greys out every cell it rules out: its row, column, region and neighbours.
+  A cell a star rules out already shows a cross, so one tap places a star there.
+- Placing a star crosses out every cell it rules out: its row, column, region and neighbours.
 - Stars that break a rule are marked in red.
 - Hint shows the next step and why it follows, naming rows, columns and regions; the
   board has no numbers, so a region the hint names is highlighted (its number, which

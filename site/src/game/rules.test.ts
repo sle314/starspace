@@ -21,7 +21,7 @@ describe("nextMark", () => {
     expect(nextMark("empty")).toBe("cross");
     expect(nextMark("cross")).toBe("star");
     expect(nextMark("star")).toBe("empty");
-    expect(nextMark("auto-cross")).toBe("cross");
+    expect(nextMark("auto-cross")).toBe("star");
   });
 });
 

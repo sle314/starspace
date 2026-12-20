@@ -3,9 +3,10 @@ import { at, makeGrid, type Position, touches } from "@/game/puzzle";
 /** What a cell shows. `auto-cross` is a cell ruled out by a star, which the player never set. */
 export type CellState = "empty" | "cross" | "star" | "auto-cross";
 
-/** Tapping cycles empty → cross → star → empty; a ruled-out cell counts as empty. */
+/** Tapping cycles empty → cross → star → empty. A ruled-out cell looks crossed, so a tap
+ * there places a star, as on a cross. */
 export function nextMark(state: CellState): CellState {
-  if (state === "cross") return "star";
+  if (state === "cross" || state === "auto-cross") return "star";
   if (state === "star") return "empty";
   return "cross";
 }
