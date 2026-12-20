@@ -24,6 +24,10 @@ with no account and nothing to install.
   screen readers hear in every cell's name, follows in brackets). When it finds no step of reasoning, it reveals
   a star of the solution. A hint stays until the next move, hint, Undo or Start over. Undo
   takes back a move; Start over clears the board, as a move Undo can take back too.
+- A timer starts with the first mark on a board and counts only while the page is in front
+  (not while its tab is hidden or the window is in the background). Start over sets it back
+  to zero, and Undo of a Start over gives the time back; solving stops it, and the solved board shows the time and moves it took. A
+  reload starts the board, and the timer, afresh.
 - On a keyboard, the arrow keys (and Home and End) move between cells; Enter or Space taps one.
 - Grids from 4×4 to 16×16. Bigger grids are harder and take longer to make; Cancel stops
   the making and returns to the menu.

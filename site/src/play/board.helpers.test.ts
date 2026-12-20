@@ -6,6 +6,7 @@ import type { HintKind } from "@/game/hints";
 import { getHint } from "@/game/hints";
 import { solutionGrid } from "@/game/solver";
 import {
+  boardAfter,
   boardView,
   cellAt,
   cellEdges,
@@ -67,6 +68,26 @@ describe("focusTarget", () => {
     expect(focusTarget("Home", [2, 3], 5)).toEqual([2, 0]);
     expect(focusTarget("End", [2, 3], 5)).toEqual([2, 4]);
     expect(focusTarget("Enter", [2, 3], 5)).toBeNull();
+  });
+});
+
+describe("boardAfter", () => {
+  it("applies each kind of action", () => {
+    const start = newBoard(5);
+    const tapped = boardAfter(start, SMALL_REGIONS, { type: "tap", row: 0, col: 0 });
+    expect(tapped.grid[0]?.[0]).toBe("cross");
+    const dragged = boardAfter(tapped, SMALL_REGIONS, {
+      type: "cross",
+      from: start,
+      cells: [
+        [1, 0],
+        [1, 1],
+      ],
+    });
+    expect(dragged.grid[0]?.[0]).toBe("empty");
+    expect(dragged.grid[1]?.slice(0, 2)).toEqual(["cross", "cross"]);
+    expect(boardAfter(tapped, SMALL_REGIONS, { type: "undo" }).grid[0]?.[0]).toBe("empty");
+    expect(boardAfter(tapped, SMALL_REGIONS, { type: "restart" }).moves).toBe(2);
   });
 });
 
@@ -143,7 +164,7 @@ describe("boardView", () => {
   it("labels every cell with its state", () => {
     let board = newBoard(5);
     board = tapCell(tapCell(board, SMALL_REGIONS, 0, 0), SMALL_REGIONS, 0, 0);
-    const view = boardView(puzzle, board, null, [0, 1], t);
+    const view = boardView(puzzle, board, null, [0, 1], 0, t);
     expect(view.cells).toHaveLength(25);
     expect(view.cells[0]?.label).toBe("Row 1, column 1, region 5, star");
     expect(view.cells[1]?.label).toBe("Row 1, column 2, region 5, ruled out");
@@ -156,7 +177,7 @@ describe("boardView", () => {
     // Ruled out by the first star, so one tap puts the second there.
     board = tapCell(board, SMALL_REGIONS, 1, 1);
     const hint = getHint(board.grid, puzzle.solution, SMALL_REGIONS);
-    const view = boardView(puzzle, board, hint, [0, 0], t);
+    const view = boardView(puzzle, board, hint, [0, 0], 0, t);
     expect(view.hintText).toContain("row 2, column 2");
     expect(view.cells.find((cell) => cell.hinted)).toMatchObject({
       row: 1,
@@ -174,12 +195,24 @@ describe("boardView", () => {
       kind: "wouldEmptyRegion",
       values: { row: 1, col: 2, blockedRegion: 3 },
     } as const;
-    const view = boardView(puzzle, newBoard(5), hint, [0, 0], t);
+    const view = boardView(puzzle, newBoard(5), hint, [0, 0], 0, t);
     const named = view.cells.filter((cell) => cell.inNamedRegion);
     expect(named.map((cell) => cell.key)).toEqual(
       view.cells.filter((cell) => cell.region === 2).map((cell) => cell.key),
     );
     expect(view.hintText).toContain("the highlighted region (region 3)");
+  });
+
+  it("words the time and moves a solved board took", () => {
+    let board = newBoard(5);
+    for (const [row, col] of SMALL_STARS) {
+      board = tapCell(tapCell(board, SMALL_REGIONS, row, col), SMALL_REGIONS, row, col);
+    }
+    const view = boardView(puzzle, board, null, [0, 0], 272_400, t);
+    expect(view.time).toBe("4:32");
+    expect(view.solvedStats).toBe("4:32 · 10 moves");
+    expect(view.solvedAnnouncement).toBe("Solved in 4:32, with 10 moves");
+    expect(boardView(puzzle, newBoard(5), null, [0, 0], 0, t).solvedAnnouncement).toBe("");
   });
 
   it("has a message for every kind of hint", () => {

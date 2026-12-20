@@ -1,8 +1,9 @@
-import type { Board } from "@/game/board";
+import { type Board, crossCells, restart, tapCell, undo } from "@/game/board";
 import type { Hint, HintKind } from "@/game/hints";
 import { at, type Position, type Puzzle } from "@/game/puzzle";
 import type { CellState } from "@/game/rules";
 import type { Translate } from "@/i18n";
+import { formatElapsed } from "@/play/stopwatch.helpers";
 
 /** Which sides of a cell border another region (or the grid's edge), drawn thicker. */
 export interface Edges {
@@ -34,7 +35,7 @@ export interface CellView {
 
 type StateKey = "empty" | "cross" | "star" | "autoCross" | "conflict";
 export type BoardText = Translate<
-  "cell" | "cellHinted" | `state.${StateKey}` | `hints.${HintKind}`
+  "cell" | "cellHinted" | "solvedStats" | "solvedIn" | `state.${StateKey}` | `hints.${HintKind}`
 >;
 
 const STATE_KEYS: Record<CellState, StateKey> = {
@@ -43,6 +44,21 @@ const STATE_KEYS: Record<CellState, StateKey> = {
   star: "star",
   "auto-cross": "autoCross",
 };
+
+export type BoardAction =
+  | { type: "tap"; row: number; col: number }
+  | { type: "cross"; from: Board; cells: readonly Position[] }
+  | { type: "undo" }
+  | { type: "restart" };
+
+/** The board once the player has done `action` on it. */
+export function boardAfter(board: Board, regions: number[][], action: BoardAction): Board {
+  if (action.type === "tap") return tapCell(board, regions, action.row, action.col);
+  // Worked out from the board the drag began on, so the whole drag stays one move.
+  if (action.type === "cross") return crossCells(action.from, regions, action.cells);
+  if (action.type === "undo") return undo(board, regions);
+  return restart(board);
+}
 
 export function cellKey([row, col]: Position): string {
   return `${row}-${col}`;
@@ -130,6 +146,7 @@ export function boardView(
   board: Board,
   hint: Hint | null,
   focused: Position,
+  elapsed: number,
   t: BoardText,
 ) {
   const namedRegion = hint?.values.region ?? hint?.values.blockedRegion;
@@ -161,11 +178,15 @@ export function boardView(
       };
     }),
   );
+  const time = formatElapsed(elapsed);
   return {
     size: puzzle.size,
     cells,
     solved: board.solved,
     moves: board.moves,
+    time,
+    solvedStats: t("solvedStats", { time, count: board.moves }),
+    solvedAnnouncement: board.solved ? t("solvedIn", { time, count: board.moves }) : "",
     hintText: hint ? t(`hints.${hint.kind}`, hint.values) : null,
   };
 }

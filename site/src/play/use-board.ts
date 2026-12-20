@@ -6,11 +6,13 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Board, crossCells, newBoard, restart, tapCell, undo } from "@/game/board";
+import { type Board, newBoard } from "@/game/board";
 import { getHint, type Hint } from "@/game/hints";
 import { at, type Position, type Puzzle } from "@/game/puzzle";
 import {
+  type BoardAction,
   type BoardText,
+  boardAfter,
   boardView,
   cellAt,
   cellKey,
@@ -18,12 +20,7 @@ import {
   focusTarget,
   isDragClick,
 } from "@/play/board.helpers";
-
-type Action =
-  | { type: "tap"; row: number; col: number }
-  | { type: "cross"; from: Board; cells: readonly Position[] }
-  | { type: "undo" }
-  | { type: "restart" };
+import { useStopwatch } from "@/play/use-stopwatch";
 
 /** A press on the grid that may become a drag: the board it began on, the cells passed, and
  * what stops it hearing the press end. */
@@ -38,16 +35,14 @@ interface Drag {
 
 export function useBoard(puzzle: Puzzle, t: BoardText) {
   const [board, dispatch] = useReducer(
-    (current: Board, action: Action): Board => {
-      if (action.type === "tap") return tapCell(current, puzzle.regions, action.row, action.col);
-      // Worked out from the board the drag began on, so the whole drag stays one move.
-      if (action.type === "cross") return crossCells(action.from, puzzle.regions, action.cells);
-      if (action.type === "undo") return undo(current, puzzle.regions);
-      return restart(current);
-    },
+    (current: Board, action: BoardAction) => boardAfter(current, puzzle.regions, action),
     puzzle.size,
     newBoard,
   );
+  const stopwatch = useStopwatch();
+  // Each Start over that undo can still take back: how deep the undo history was after it,
+  // and the time it set aside.
+  const restarts = useRef<{ depth: number; counted: number }[]>([]);
   const [hint, setHint] = useState<Hint | null>(null);
   // A new key per shown hint replaces its text, so asking again announces it again.
   const [hintKey, setHintKey] = useState(0);
@@ -70,11 +65,25 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
     if (board.solved) nextButton.current?.focus();
   }, [board.solved]);
 
-  // A hint describes the board it was asked on, so it stays until the board changes.
-  const act = (action: Action) => {
+  // A hint describes the board it was asked on, so it stays until the board changes. The
+  // clock starts with the first mark, so time spent reading the board first is not counted.
+  const act = (action: BoardAction) => {
     // The drag's crosses are worked out from the board it began on, which this changes.
     if (action.type !== "cross") endDrag();
     setHint(null);
+    const next = boardAfter(board, puzzle.regions, action);
+    if (action.type === "tap" || action.type === "cross") stopwatch.mark();
+    // Start over sets the clock to zero; undoing it gives the time back.
+    if (action.type === "restart" && next !== board) {
+      restarts.current.push({ depth: next.history.length, counted: stopwatch.setAside() });
+    }
+    const restart = restarts.current.at(-1);
+    if (action.type === "undo" && next !== board && restart?.depth === board.history.length) {
+      restarts.current.pop();
+      stopwatch.giveBack(restart.counted);
+    }
+    // Stopped here, at the solving move, rather than once the solved board is drawn.
+    if (!board.solved && next.solved) stopwatch.stop();
     dispatch(action);
   };
 
@@ -95,7 +104,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText) {
   }
 
   return {
-    ...boardView(puzzle, board, hint, focused, t),
+    ...boardView(puzzle, board, hint, focused, stopwatch.elapsed, t),
     hintKey,
     nextButton,
     registerCell: (row: number, col: number, element: HTMLButtonElement | null) => {

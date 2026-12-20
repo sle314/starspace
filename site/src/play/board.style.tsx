@@ -1,4 +1,4 @@
-import { Lightbulb, LoaderCircle, Star, X } from "lucide-react";
+import { Lightbulb, LoaderCircle, Star, Timer, X } from "lucide-react";
 import type { KeyboardEventHandler, PointerEventHandler, ReactNode, Ref } from "react";
 import type { CellState } from "@/game/rules";
 import type { Edges, GridCorner } from "@/play/board.helpers";
@@ -26,8 +26,27 @@ export function BoardTitle({ children }: { children: string }) {
   return <h1 className="font-heading text-lg font-semibold tracking-tight">{children}</h1>;
 }
 
+export function BoardStats({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex gap-3 font-mono text-xs text-muted-foreground tabular-nums">
+      {children}
+    </div>
+  );
+}
+
 export function BoardMoves({ children }: { children: string }) {
-  return <p className="font-mono text-xs text-muted-foreground tabular-nums">{children}</p>;
+  return <p>{children}</p>;
+}
+
+/** A timer role is not announced as it ticks; read, it says what the numbers are. */
+export function BoardTime({ label, children }: { label: string; children: string }) {
+  return (
+    <p role="timer" className="flex items-center gap-1">
+      <Timer aria-hidden="true" className="size-3" />
+      <span className="sr-only">{label} </span>
+      {children}
+    </p>
+  );
 }
 
 export function BoardActions({ children }: { children: ReactNode }) {
@@ -266,6 +285,10 @@ export function GeneratingIcon() {
 
 export function SolvedTitle({ children }: { children: string }) {
   return <p className="font-heading text-lg font-semibold tracking-tight">{children}</p>;
+}
+
+export function SolvedStats({ children }: { children: string }) {
+  return <p className="-mt-3 font-mono text-sm text-muted-foreground tabular-nums">{children}</p>;
 }
 
 /** Always in the page, so screen readers announce the text the moment it appears. */

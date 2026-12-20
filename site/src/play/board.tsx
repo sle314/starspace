@@ -9,6 +9,8 @@ import {
   BoardHeading,
   BoardMoves,
   BoardScreen,
+  BoardStats,
+  BoardTime,
   BoardTitle,
   CellButton,
   CellMark,
@@ -19,6 +21,7 @@ import {
   SolvedAnnouncement,
   SolvedOverlay,
   SolvedStar,
+  SolvedStats,
   SolvedTitle,
 } from "@/play/board.style";
 import { useBoard } from "@/play/use-board";
@@ -42,6 +45,9 @@ export function Board({
     cells,
     solved,
     moves,
+    time,
+    solvedStats,
+    solvedAnnouncement,
     hintText,
     hintKey,
     nextButton,
@@ -62,7 +68,10 @@ export function Board({
         </Button>
         <BoardHeading>
           <BoardTitle>{t("title", { size })}</BoardTitle>
-          <BoardMoves>{t("moves", { count: moves })}</BoardMoves>
+          <BoardStats>
+            <BoardMoves>{t("moves", { count: moves })}</BoardMoves>
+            <BoardTime label={t("time")}>{time}</BoardTime>
+          </BoardStats>
         </BoardHeading>
         <BoardActions>
           <Button
@@ -126,6 +135,7 @@ export function Board({
           <SolvedOverlay>
             <SolvedStar />
             <SolvedTitle>{t("solved")}</SolvedTitle>
+            <SolvedStats>{solvedStats}</SolvedStats>
             <Button
               ref={nextButton}
               onClick={onNewPuzzle}
@@ -138,7 +148,7 @@ export function Board({
           </SolvedOverlay>
         )}
       </BoardFrame>
-      <SolvedAnnouncement>{solved && t("solved")}</SolvedAnnouncement>
+      <SolvedAnnouncement>{solvedAnnouncement}</SolvedAnnouncement>
       <RulesReminder>{t("rules")}</RulesReminder>
     </BoardScreen>
   );

@@ -82,7 +82,7 @@ test("a seeded puzzle can be solved, and survives a reload", async ({ page }) =>
   }
   await expect(page.getByRole("status").filter({ hasText: messages.board.solved })).toHaveCount(1);
   await expect(page.getByRole("button", { name: messages.board.next })).toBeFocused();
-  await expect(page.getByText(`${stars.length * 2} moves`)).toBeVisible();
+  await expect(page.getByText(`${stars.length * 2} moves`, { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: messages.board.next }).click();
   await expect(page.getByText(messages.board.solved, { exact: true })).toHaveCount(0);
@@ -262,6 +262,71 @@ test("dragging crosses out the cells passed, as one move undo takes back", async
   // A plain click still cycles the cell it lands on.
   await cell(page, 2, 3).click();
   await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out$/);
+});
+
+test("the timer counts only while the page is in front, and the solved board shows it", async ({
+  page,
+}) => {
+  const puzzle = generatePuzzle(6, 2024);
+  await page.clock.install({ time: new Date("2026-01-01T10:00:00Z") });
+  await page.goto("/?size=6&seed=2024");
+  await page.clock.pauseAt(new Date("2026-01-01T10:00:10Z"));
+  const timer = page.getByRole("timer");
+  await expect(timer).toHaveText(`${messages.board.time} 0:00`);
+  // Reading the board before the first mark is not counted.
+  await page.clock.runFor(30_000);
+  await expect(timer).toHaveText(/0:00$/);
+
+  await cell(page, 1, 1).click();
+  await page.clock.runFor(5000);
+  await expect(timer).toHaveText(/0:05$/);
+
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.clock.runFor(60_000);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.clock.runFor(2000);
+  await expect(timer).toHaveText(/0:07$/);
+
+  const setVisibility = (state: DocumentVisibilityState) =>
+    page.evaluate((visibility) => {
+      Object.defineProperty(document, "visibilityState", { value: visibility, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await setVisibility("hidden");
+  await page.clock.runFor(60_000);
+  await setVisibility("visible");
+  await page.clock.runFor(1000);
+  await expect(timer).toHaveText(/0:08$/);
+
+  // A phone may never send focus back: a mark made on the visible page resumes the clock.
+  await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+  await page.clock.runFor(60_000);
+  await cell(page, 6, 6).click();
+  await page.clock.runFor(2000);
+  await expect(timer).toHaveText(/0:10$/);
+
+  // Starting over starts the clock over too, from the next mark; undoing it gives the time back.
+  await page.getByRole("button", { name: messages.board.restart }).click();
+  await expect(timer).toHaveText(/0:00$/);
+  await page.getByRole("button", { name: messages.board.undo }).click();
+  await expect(timer).toHaveText(/0:10$/);
+  await page.getByRole("button", { name: messages.board.restart }).click();
+  await expect(timer).toHaveText(/0:00$/);
+  const stars = puzzle.solution.flatMap((line, row) =>
+    line.flatMap((star, col) => (star ? [[row + 1, col + 1] as const] : [])),
+  );
+  for (const [row, col] of stars) {
+    await page.clock.runFor(10_000);
+    await cell(page, row, col).click();
+    await cell(page, row, col).click();
+  }
+  // The clock starts at the first star's mark, so the last five pauses count: 50 seconds.
+  // Two marks, then Start over, Undo and Start over again, then the stars.
+  const moves = stars.length * 2 + 5;
+  await expect(page.getByText(`0:50 · ${moves} moves`, { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Solved in 0:50" })).toHaveCount(1);
+  await page.clock.runFor(60_000);
+  await expect(timer).toHaveText(/0:50$/);
 });
 
 test("Back and Forward follow the address between boards and the menu", async ({ page }) => {
