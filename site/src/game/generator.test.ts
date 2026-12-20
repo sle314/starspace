@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { generatePuzzle, growRegions, randomStars } from "@/game/generator";
+import { X_WING_PUZZLES } from "@/game/fixtures";
+import { generatePuzzle, growRegions, randomStars, wantsXWing } from "@/game/generator";
+import { needsXWing, solveLogically } from "@/game/logic";
 import { at, MAX_SIZE, MIN_SIZE, type Position, touches } from "@/game/puzzle";
 import { seededRandom } from "@/game/random";
 import { isSolved } from "@/game/rules";
@@ -110,6 +112,15 @@ describe("generatePuzzle", () => {
       }
     });
   }
+
+  it("looks for a puzzle that needs an X-wing for one seed in three at the middle sizes", () => {
+    expect([3, 4, 5].map((seed) => wantsXWing(7, seed))).toEqual([true, false, false]);
+    expect(wantsXWing(5, 3)).toBe(false);
+    expect(wantsXWing(9, 3)).toBe(false);
+    for (const [size, seed] of X_WING_PUZZLES) {
+      expect(needsXWing(solveLogically(generatePuzzle(size, seed).regions))).toBe(true);
+    }
+  });
 
   it("keeps 12 × 12 regions within the size and shape rules after its repairs", () => {
     for (const seed of [1, 2, 3]) {

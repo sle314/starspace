@@ -1,3 +1,4 @@
+import { needsXWing, solveLogically } from "@/game/logic";
 import { at, inGrid, makeGrid, type Position, type Puzzle } from "@/game/puzzle";
 import { type Random, seededRandom, shuffle } from "@/game/random";
 import { solutionGrid, solve } from "@/game/solver";
@@ -321,13 +322,28 @@ const solutionsPerCheck = (size: number) => (size >= MANY_RIVALS_SIZE ? 32 : 2);
 const slowChecksPerLayout = (size: number) =>
   size >= MANY_RIVALS_SIZE ? 1 : Number.POSITIVE_INFINITY;
 
+/** One seed in three asks for a puzzle that needs an X-wing. Only about one puzzle in two
+ * hundred does, so the search gets its own step budget, solver and reasoning work counted
+ * alike; when it runs out, the first puzzle made is kept. From 9 × 9 up a try costs too much
+ * to find one often, so those sizes don't ask. */
+const X_WING_SIZES = { min: 6, max: 8 };
+const X_WING_STEPS = 1_000_000;
+
+export function wantsXWing(size: number, seed: number): boolean {
+  return size >= X_WING_SIZES.min && size <= X_WING_SIZES.max && seed % 3 === 0;
+}
+
 /** Makes a puzzle with exactly one solution; the same size and seed always give the same
  * puzzle. It picks an answer, grows regions around its stars, then reshapes the regions,
- * keeping them balanced, until no other solution is left. Throws when the step budget runs
- * out first. */
+ * keeping them balanced, until no other solution is left. A seed that `wantsXWing` keeps
+ * making puzzles until one needs an X-wing, settling for its first when `X_WING_STEPS` or the
+ * step budget runs out. Throws when the step budget runs out before any puzzle. */
 export function generatePuzzle(size: number, seed: number): Puzzle {
   const random = seededRandom(seed);
   let budget = totalSteps(size);
+  const pickyAboutXWing = wantsXWing(size, seed);
+  let first: Puzzle | null = null;
+  let xWingBudget = X_WING_STEPS;
 
   for (let layout = 0; layout < MAX_LAYOUTS && budget > 0; layout++) {
     const stars = randomStars(size, random);
@@ -340,10 +356,23 @@ export function generatePuzzle(size: number, seed: number): Puzzle {
     for (let repair = 0; repair < size * size && budget > 0; repair++) {
       const check = solve(regions, Math.min(STEPS_PER_CHECK, budget), solutionsPerCheck(size));
       budget -= check.steps;
+      if (first) {
+        xWingBudget -= check.steps;
+        if (xWingBudget <= 0) return first;
+      }
       if (check.gaveUp) slowChecks++;
       if (slowChecks > slowChecksPerLayout(size)) break;
       if (check.solutions.length === 1) {
-        return { size, seed, regions: relabel(regions, random), solution: answer };
+        const puzzle = { size, seed, regions: relabel(regions, random), solution: answer };
+        if (!pickyAboutXWing) return puzzle;
+        // Read as hints will see it: the order squeezes are tried in depends on region labels.
+        const reasoning = solveLogically(puzzle.regions);
+        xWingBudget -= reasoning.steps;
+        // One that stalls even after its X-wing would leave hints to reveal a star.
+        if (reasoning.solved && needsXWing(reasoning)) return puzzle;
+        first ??= puzzle;
+        if (xWingBudget <= 0) return first;
+        break;
       }
       const [rival, ...others] = check.solutions.filter((solution) =>
         solution.some(([r, c]) => !at(answer, r, c)),
@@ -356,5 +385,6 @@ export function generatePuzzle(size: number, seed: number): Puzzle {
       regions = size >= MANY_RIVALS_SIZE ? breakRivals(next, others, path, answer, random) : next;
     }
   }
+  if (first) return first;
   throw new Error("puzzle_generation_failed");
 }

@@ -1,0 +1,148 @@
+import { at, makeGrid, type Position } from "@/game/puzzle";
+import { findSqueeze, type SqueezeKind } from "@/game/squeeze";
+
+/** How far reasoning alone gets on a layout: whether it finds every star, the squeezes (see
+ * `findSqueeze`) it needed on the way, in order, and the cells it looked at, for budgeting. */
+export interface LogicalSolve {
+  solved: boolean;
+  squeezes: SqueezeKind[];
+  steps: number;
+}
+
+/** Solves `regions` with the deductions hints explain: a star where a row, column or region
+ * has one open cell left; a cross where a star would leave a row, column or region with no
+ * open cell; a cross beside a region whose star is confined to one row or column; and, only
+ * when those stall, a squeeze. It stops when nothing applies. */
+export function solveLogically(regions: number[][]): LogicalSolve {
+  const size = regions.length;
+  const open = makeGrid(size, true);
+  const stars: Position[] = [];
+  const squeezes: SqueezeKind[] = [];
+  const work = { steps: 0 };
+  for (;;) {
+    if (stars.length === size) return { solved: true, squeezes, steps: work.steps };
+    // Up to four passes over the cells; crossing out blockers adds its own extra looks.
+    work.steps += 4 * size * size;
+    if (placeSingle(open, regions, stars)) continue;
+    if (crossBlockers(open, regions, work)) continue;
+    if (crossBesideConfinedRegion(open, regions)) continue;
+    const squeeze = findSqueeze(open, regions);
+    if (!squeeze) return { solved: false, squeezes, steps: work.steps };
+    for (const [row, col] of squeeze.cells) (open[row] as boolean[])[col] = false;
+    squeezes.push(squeeze.kind);
+  }
+}
+
+/** True when reasoning stalled at a point where only an X-wing (two rows confined to two
+ * columns, or two columns to two rows) got it further: no other squeeze applied there. */
+export function needsXWing({ squeezes }: LogicalSolve): boolean {
+  return squeezes.some((kind) => kind === "rows" || kind === "columns");
+}
+
+/** The ids of a cell's row, column and region: rows are 0…size-1, then columns, then regions. */
+function unitsOf(regions: number[][], [row, col]: Position): [number, number, number] {
+  const size = regions.length;
+  return [row, size + col, 2 * size + at(regions, row, col)];
+}
+
+/** The cells a star in `cell` rules out, `cell` included. */
+function ruledOutBy(regions: number[][], cell: Position): Position[] {
+  const size = regions.length;
+  const [row, col] = cell;
+  const region = at(regions, row, col);
+  const cells: Position[] = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const near = Math.abs(r - row) <= 1 && Math.abs(c - col) <= 1;
+      if (r === row || c === col || near || at(regions, r, c) === region) cells.push([r, c]);
+    }
+  }
+  return cells;
+}
+
+function openCounts(open: boolean[][], regions: number[][]): number[] {
+  const counts = Array<number>(regions.length * 3).fill(0);
+  open.forEach((line, row) => {
+    line.forEach((isOpen, col) => {
+      if (!isOpen) return;
+      for (const unit of unitsOf(regions, [row, col])) counts[unit] = (counts[unit] as number) + 1;
+    });
+  });
+  return counts;
+}
+
+/** Puts a star in the one open cell of a row, column or region that has only one. */
+function placeSingle(open: boolean[][], regions: number[][], stars: Position[]): boolean {
+  const counts = openCounts(open, regions);
+  for (let row = 0; row < open.length; row++) {
+    for (let col = 0; col < open.length; col++) {
+      if (!at(open, row, col)) continue;
+      if (!unitsOf(regions, [row, col]).some((unit) => counts[unit] === 1)) continue;
+      for (const [r, c] of ruledOutBy(regions, [row, col])) (open[r] as boolean[])[c] = false;
+      stars.push([row, col]);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Crosses out each open cell whose star would leave another row, column or region with no
+ * open cell. */
+function crossBlockers(open: boolean[][], regions: number[][], work: { steps: number }): boolean {
+  const size = regions.length;
+  const counts = openCounts(open, regions);
+  let crossed = false;
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      if (!at(open, row, col)) continue;
+      const own = new Set(unitsOf(regions, [row, col]));
+      const lost = new Map<number, number>();
+      const ruledOut = ruledOutBy(regions, [row, col]);
+      work.steps += ruledOut.length;
+      const blocks = ruledOut.some((cell) => {
+        if (!at(open, ...cell)) return false;
+        return unitsOf(regions, cell).some((unit) => {
+          if (own.has(unit)) return false;
+          const count = (lost.get(unit) ?? 0) + 1;
+          lost.set(unit, count);
+          return count === counts[unit];
+        });
+      });
+      if (blocks) {
+        (open[row] as boolean[])[col] = false;
+        crossed = true;
+      }
+    }
+  }
+  return crossed;
+}
+
+/** Where a region's open cells all lie in one row (or column), crosses out the rest of it. */
+function crossBesideConfinedRegion(open: boolean[][], regions: number[][]): boolean {
+  const size = regions.length;
+  let crossed = false;
+  for (let region = 0; region < size; region++) {
+    const cells: Position[] = [];
+    open.forEach((line, row) => {
+      line.forEach((isOpen, col) => {
+        if (isOpen && at(regions, row, col) === region) cells.push([row, col]);
+      });
+    });
+    const [first] = cells;
+    if (!first) continue;
+    const inRow = cells.every(([row]) => row === first[0]);
+    const inColumn = cells.every(([, col]) => col === first[1]);
+    for (let i = 0; i < size; i++) {
+      const targets: Position[] = [];
+      if (inRow) targets.push([first[0], i]);
+      if (inColumn) targets.push([i, first[1]]);
+      for (const [row, col] of targets) {
+        if (at(open, row, col) && at(regions, row, col) !== region) {
+          (open[row] as boolean[])[col] = false;
+          crossed = true;
+        }
+      }
+    }
+  }
+  return crossed;
+}

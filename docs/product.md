@@ -39,6 +39,11 @@ with no account and nothing to install.
 - Each puzzle is made from a seed, which the address keeps (`?size=8&seed=…`), so a reload
   or a shared link gives the same puzzle; the browser's Back and Forward buttons bring back
   the puzzle, or the menu, that the address names.
+- From 6×6 to 8×8, one seed in three looks for a puzzle that reasoning solves with an
+  X-wing (where no other step does the work), so hints never have to reveal a star. Only
+  about one puzzle in two hundred does, so the search has its own budget, about a second at
+  most, and keeps its first puzzle when it finds none: about two in three such seeds get
+  one at 6×6, three in eight at 8×8. Bigger grids leave it to chance.
 
 ## Intent
 

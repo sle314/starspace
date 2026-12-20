@@ -14,3 +14,10 @@ export const SMALL_STARS = [
   [3, 1],
   [4, 3],
 ] as const;
+
+/** Sizes and seeds whose search for a puzzle that needs an X-wing finds one. */
+export const X_WING_PUZZLES = [
+  [6, 3],
+  [7, 3],
+  [8, 6],
+] as const;

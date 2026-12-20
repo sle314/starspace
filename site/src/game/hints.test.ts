@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type Board, newBoard, tapCell } from "@/game/board";
-import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
+import { SMALL_REGIONS, SMALL_STARS, X_WING_PUZZLES } from "@/game/fixtures";
 import { generatePuzzle } from "@/game/generator";
 import { getHint, type Hint } from "@/game/hints";
 import { makeGrid, type Puzzle } from "@/game/puzzle";
@@ -63,6 +63,16 @@ describe("getHint", () => {
     expect(board.solved).toBe(true);
     expect(kinds.some((kind) => kind === "xWingRows" || kind === "xWingColumns")).toBe(true);
     expect(kinds).not.toContain("reveal");
+  });
+
+  it("uses an X-wing on each puzzle made to need one", () => {
+    for (const [size, seed] of X_WING_PUZZLES) {
+      const kinds: string[] = [];
+      const board = followHints(generatePuzzle(size, seed), (hint) => kinds.push(hint.kind));
+      expect(board.solved).toBe(true);
+      expect(kinds.some((kind) => kind === "xWingRows" || kind === "xWingColumns")).toBe(true);
+      expect(kinds).not.toContain("reveal");
+    }
   });
 });
 
