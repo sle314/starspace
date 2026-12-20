@@ -46,7 +46,7 @@ export function HintMessage({ children }: { children: ReactNode }) {
 export function HintText({ children }: { children: string }) {
   return (
     <span className="flex items-start gap-2 rounded-lg bg-accent px-3 py-2 text-left text-xs text-accent-foreground animate-in fade-in slide-in-from-top-1">
-      <Lightbulb aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-star" />
+      <Lightbulb aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
       {children}
     </span>
   );
@@ -87,7 +87,7 @@ export function BoardGrid({
     <fieldset
       aria-label={label}
       className={cn(
-        "m-0 grid w-full min-w-0 border-0 p-0 overflow-hidden rounded-xl shadow-lg ring-1 ring-foreground/10 transition-opacity duration-300 animate-in fade-in zoom-in-95 motion-reduce:animate-none",
+        "m-0 grid w-full min-w-0 border-0 p-0 overflow-hidden rounded-xl shadow-lg ring-2 ring-grid-line transition-opacity duration-300 animate-in fade-in zoom-in-95 motion-reduce:animate-none",
         COLUMNS[size],
         solved && "opacity-85",
       )}
@@ -126,10 +126,10 @@ const EDGES = {
   left: ["border-l-0", "border-l"],
 } as const;
 const EDGE_COLOURS = {
-  top: ["border-t-foreground/15", "border-t-foreground/60"],
-  right: ["border-r-foreground/15", "border-r-foreground/60"],
-  bottom: ["border-b-foreground/15", "border-b-foreground/60"],
-  left: ["border-l-foreground/15", "border-l-foreground/60"],
+  top: ["border-t-grid-line/20", "border-t-grid-line"],
+  right: ["border-r-grid-line/20", "border-r-grid-line"],
+  bottom: ["border-b-grid-line/20", "border-b-grid-line"],
+  left: ["border-l-grid-line/20", "border-l-grid-line"],
 } as const;
 
 function edgeClasses(edges: Edges): string[] {
@@ -194,7 +194,7 @@ export function CellButton({
         !solved && "motion-safe:active:scale-95",
         // Forced colours drop the ring (a shadow), so an outline marks the region there.
         highlighted &&
-          "inset-ring-[3px] inset-ring-foreground/35 forced-colors:outline-2 forced-colors:-outline-offset-4 forced-colors:outline-[Highlight] forced-colors:outline-solid",
+          "inset-ring-[3px] inset-ring-grid-line/50 forced-colors:outline-2 forced-colors:-outline-offset-4 forced-colors:outline-[Highlight] forced-colors:outline-solid",
         hinted &&
           "after:pointer-events-none after:absolute after:inset-0 after:animate-pulse after:shadow-[inset_0_0_0_2px_var(--star)] motion-reduce:after:animate-none",
       )}
@@ -218,8 +218,8 @@ export function CellMark({
       <Star
         aria-hidden="true"
         className={cn(
-          "size-2/3 fill-current drop-shadow-sm transition-transform duration-150 animate-in zoom-in-50 spin-in-45 motion-reduce:animate-none",
-          conflict ? "text-star-conflict animate-shake" : "text-star",
+          "size-2/3 stroke-[1.5] text-star-outline drop-shadow-md transition-transform duration-150 animate-in zoom-in-50 spin-in-45 motion-reduce:animate-none",
+          conflict ? "fill-star-conflict animate-shake" : "fill-star",
           solved && "scale-110",
         )}
       />
@@ -233,7 +233,7 @@ export function CellMark({
       aria-hidden="true"
       strokeWidth={auto ? 2 : 3}
       className={cn(
-        "size-[45%] text-cross animate-in fade-in zoom-in-75 duration-100 motion-reduce:animate-none",
+        "size-[45%] text-cross drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)] animate-in fade-in zoom-in-75 duration-100 motion-reduce:animate-none",
         auto && "opacity-50",
       )}
     />
@@ -252,7 +252,7 @@ export function SolvedStar() {
   return (
     <Star
       aria-hidden="true"
-      className="size-12 fill-current text-star drop-shadow-lg animate-in zoom-in-0 spin-in-180 duration-500 motion-reduce:animate-none"
+      className="size-12 fill-star stroke-[1.5] text-star-outline drop-shadow-lg animate-in zoom-in-0 spin-in-180 duration-500 motion-reduce:animate-none"
     />
   );
 }

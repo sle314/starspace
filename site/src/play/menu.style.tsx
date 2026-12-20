@@ -14,7 +14,7 @@ export function MenuHeading({ children }: { children: ReactNode }) {
 export function MenuTitle({ children }: { children: string }) {
   return (
     <h1 className="flex items-center justify-center gap-2 font-heading text-3xl font-semibold tracking-tight">
-      <Star aria-hidden="true" className="size-6 fill-current text-star" />
+      <Star aria-hidden="true" className="size-6 fill-star stroke-[1.5] text-star-outline" />
       {children}
     </h1>
   );

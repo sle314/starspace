@@ -42,6 +42,8 @@
   --color-star: var(--star);
   --color-star-conflict: var(--star-conflict);
   --color-cross: var(--cross);
+  --color-star-outline: var(--star-outline);
+  --color-grid-line: var(--grid-line);
   --color-region-0: var(--region-0);
   --color-region-1: var(--region-1);
   --color-region-2: var(--region-2);
@@ -101,35 +103,36 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
-  /* Puzzle colours: a star, a crossed-out cell, and one fill per region (up to 16). The 16
-     hues are 22.5° apart; each region turns 67.5° from the last and alternates lightness, so any
-     two of the same lightness are at least 45° apart. Starting at 135° leaves the two hues
-     closest to the star (67.5°, 90°) to grids of 11 and up. */
-  /* The star marks keep 3:1 contrast against every region fill, in both themes. */
-  --star: oklch(0.5 0.11 65);
-  --star-conflict: oklch(0.5 0.19 27);
-  --cross: oklch(0.3 0 0 / 85%);
-  --region-0: oklch(0.9 0.05 135);
-  --region-1: oklch(0.85 0.05 202.5);
-  --region-2: oklch(0.9 0.05 270);
-  --region-3: oklch(0.85 0.05 337.5);
-  --region-4: oklch(0.9 0.05 45);
-  --region-5: oklch(0.85 0.05 112.5);
-  --region-6: oklch(0.9 0.05 180);
-  --region-7: oklch(0.85 0.05 247.5);
-  --region-8: oklch(0.9 0.05 315);
-  --region-9: oklch(0.85 0.05 22.5);
-  --region-10: oklch(0.9 0.05 90);
-  --region-11: oklch(0.85 0.05 157.5);
-  --region-12: oklch(0.9 0.05 225);
-  --region-13: oklch(0.85 0.05 292.5);
-  --region-14: oklch(0.9 0.05 0);
-  --region-15: oklch(0.85 0.05 67.5);
+  /* Puzzle colours: muted mid-tone region fills, the same in both themes, under white marks
+     outlined in navy, with navy lines between regions. Earthy and soft hues come first, as most
+     grids use only the first 6 to 10; neighbours in the list differ in hue or lightness. */
+  --star: oklch(0.99 0 0);
+  --star-conflict: oklch(0.62 0.2 27);
+  --star-outline: oklch(0.24 0.05 280);
+  --cross: oklch(1 0 0 / 92%);
+  --grid-line: oklch(0.24 0.05 280);
+  --page-glow: oklch(0.82 0.08 305 / 55%);
+  --region-0: oklch(0.62 0.1 278);
+  --region-1: oklch(0.78 0.11 85);
+  --region-2: oklch(0.62 0.09 135);
+  --region-3: oklch(0.6 0.1 10);
+  --region-4: oklch(0.55 0.05 55);
+  --region-5: oklch(0.7 0.08 245);
+  --region-6: oklch(0.64 0.1 45);
+  --region-7: oklch(0.68 0.08 310);
+  --region-8: oklch(0.62 0.07 190);
+  --region-9: oklch(0.78 0.06 75);
+  --region-10: oklch(0.52 0.08 330);
+  --region-11: oklch(0.72 0.07 150);
+  --region-12: oklch(0.55 0.05 255);
+  --region-13: oklch(0.72 0.09 30);
+  --region-14: oklch(0.55 0.07 115);
+  --region-15: oklch(0.7 0.06 215);
 }
 
 .dark {
   color-scheme: dark;
-  --background: oklch(0.145 0 0);
+  --background: oklch(0.14 0.008 300);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
@@ -160,25 +163,28 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
-  --star: oklch(0.86 0.17 90);
-  --star-conflict: oklch(0.704 0.191 22.216);
-  --cross: oklch(1 0 0 / 85%);
-  --region-0: oklch(0.4 0.055 135);
-  --region-1: oklch(0.355 0.055 202.5);
-  --region-2: oklch(0.4 0.055 270);
-  --region-3: oklch(0.355 0.055 337.5);
-  --region-4: oklch(0.4 0.055 45);
-  --region-5: oklch(0.355 0.055 112.5);
-  --region-6: oklch(0.4 0.055 180);
-  --region-7: oklch(0.355 0.055 247.5);
-  --region-8: oklch(0.4 0.055 315);
-  --region-9: oklch(0.355 0.055 22.5);
-  --region-10: oklch(0.4 0.055 90);
-  --region-11: oklch(0.355 0.055 157.5);
-  --region-12: oklch(0.4 0.055 225);
-  --region-13: oklch(0.355 0.055 292.5);
-  --region-14: oklch(0.4 0.055 0);
-  --region-15: oklch(0.355 0.055 67.5);
+  --star: oklch(0.99 0 0);
+  --star-conflict: oklch(0.7 0.19 22);
+  --star-outline: oklch(0.2 0.04 280);
+  --cross: oklch(1 0 0 / 92%);
+  --grid-line: oklch(0.2 0.04 280);
+  --page-glow: oklch(0.52 0.17 305 / 80%);
+  --region-0: oklch(0.62 0.1 278);
+  --region-1: oklch(0.78 0.11 85);
+  --region-2: oklch(0.62 0.09 135);
+  --region-3: oklch(0.6 0.1 10);
+  --region-4: oklch(0.55 0.05 55);
+  --region-5: oklch(0.7 0.08 245);
+  --region-6: oklch(0.64 0.1 45);
+  --region-7: oklch(0.68 0.08 310);
+  --region-8: oklch(0.62 0.07 190);
+  --region-9: oklch(0.78 0.06 75);
+  --region-10: oklch(0.52 0.08 330);
+  --region-11: oklch(0.72 0.07 150);
+  --region-12: oklch(0.55 0.05 255);
+  --region-13: oklch(0.72 0.09 30);
+  --region-14: oklch(0.55 0.07 115);
+  --region-15: oklch(0.7 0.06 215);
 }
 
 @layer base {
@@ -187,6 +193,13 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* A soft purple glow behind the top of the page. */
+    background-image: radial-gradient(
+      ellipse 90% 40rem at 50% -6rem,
+      var(--page-glow),
+      transparent
+    );
+    background-repeat: no-repeat;
   }
   html {
     @apply font-sans;
