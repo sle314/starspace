@@ -203,6 +203,22 @@ describe("boardView", () => {
     expect(view.hintText).toContain("the highlighted region (region 3)");
   });
 
+  it("highlights both regions a squeeze names", () => {
+    const hint = {
+      row: 0,
+      col: 2,
+      action: "cross",
+      kind: "regionsInRows",
+      values: { row: 1, col: 3, region: 2, otherRegion: 4, lineA: 4, lineB: 5 },
+    } as const;
+    const view = boardView(puzzle, newBoard(5), hint, [0, 0], 0, t);
+    const named = new Set(view.cells.filter((cell) => cell.inNamedRegion).map((c) => c.region));
+    expect(named).toEqual(new Set([1, 3]));
+    expect(view.hintText).toBe(
+      "The highlighted regions (regions 2 and 4) can only have their stars in rows 4 and 5, so no other cell in those rows can hold a star. Cross out row 1, column 3.",
+    );
+  });
+
   it("words the time and moves a solved board took", () => {
     let board = newBoard(5);
     for (const [row, col] of SMALL_STARS) {
@@ -230,6 +246,10 @@ describe("boardView", () => {
       "onlyCellInRegion",
       "regionInRow",
       "regionInColumn",
+      "xWingRows",
+      "xWingColumns",
+      "regionsInRows",
+      "regionsInColumns",
       "reveal",
     ];
     expect(Object.keys(messages.board.hints).sort()).toEqual([...kinds].sort());

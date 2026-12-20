@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { newBoard, tapCell } from "@/game/board";
+import { type Board, newBoard, tapCell } from "@/game/board";
 import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
 import { generatePuzzle } from "@/game/generator";
-import { getHint } from "@/game/hints";
-import { makeGrid } from "@/game/puzzle";
+import { getHint, type Hint } from "@/game/hints";
+import { makeGrid, type Puzzle } from "@/game/puzzle";
 import { type CellState, withAutoCrosses } from "@/game/rules";
 import { solutionGrid } from "@/game/solver";
 
@@ -51,21 +51,37 @@ describe("getHint", () => {
   it("leads to the solution when every hint is followed", () => {
     for (const seed of [1, 2, 3]) {
       const puzzle = generatePuzzle(7, seed);
-      let board = newBoard(puzzle.size);
-      for (let step = 0; step < 200 && !board.solved; step++) {
-        const hint = getHint(board.grid, puzzle.solution, puzzle.regions);
-        if (!hint) break;
-        expect(puzzle.solution[hint.row]?.[hint.col]).toBe(hint.action === "star");
-        const taps = hint.action === "star" ? 2 : 1;
-        for (let tap = 0; tap < taps; tap++) {
-          if (board.grid[hint.row]?.[hint.col] === "cross" && hint.action === "star") {
-            board = tapCell(board, puzzle.regions, hint.row, hint.col);
-            break;
-          }
-          board = tapCell(board, puzzle.regions, hint.row, hint.col);
-        }
-      }
+      const board = followHints(puzzle, () => {});
       expect(board.solved).toBe(true);
     }
   });
+
+  it("explains an X-wing on a puzzle that needs one, and never has to reveal a star", () => {
+    const puzzle = generatePuzzle(6, 121);
+    const kinds: string[] = [];
+    const board = followHints(puzzle, (hint) => kinds.push(hint.kind));
+    expect(board.solved).toBe(true);
+    expect(kinds.some((kind) => kind === "xWingRows" || kind === "xWingColumns")).toBe(true);
+    expect(kinds).not.toContain("reveal");
+  });
 });
+
+/** Plays `puzzle` from an empty board by doing what each hint says, checking each is right. */
+function followHints(puzzle: Puzzle, seen: (hint: Hint) => void): Board {
+  let board = newBoard(puzzle.size);
+  for (let step = 0; step < 400 && !board.solved; step++) {
+    const hint = getHint(board.grid, puzzle.solution, puzzle.regions);
+    if (!hint) break;
+    seen(hint);
+    expect(puzzle.solution[hint.row]?.[hint.col]).toBe(hint.action === "star");
+    const taps = hint.action === "star" ? 2 : 1;
+    for (let tap = 0; tap < taps; tap++) {
+      if (board.grid[hint.row]?.[hint.col] === "cross" && hint.action === "star") {
+        board = tapCell(board, puzzle.regions, hint.row, hint.col);
+        break;
+      }
+      board = tapCell(board, puzzle.regions, hint.row, hint.col);
+    }
+  }
+  return board;
+}

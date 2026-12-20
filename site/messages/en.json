@@ -67,6 +67,10 @@
       "onlyCellInRegion": "The highlighted region (region {region}) has one cell left where a star can go, in row {row}, column {col}. Put a star there.",
       "regionInRow": "The highlighted region (region {region}) can only have its star in row {row}, so the row's other cells can be crossed out.",
       "regionInColumn": "The highlighted region (region {region}) can only have its star in column {col}, so the column's other cells can be crossed out.",
+      "xWingRows": "Rows {unitA} and {unitB} can only have their stars in columns {lineA} and {lineB}, so no other cell in those columns can hold a star. Cross out row {row}, column {col}.",
+      "xWingColumns": "Columns {unitA} and {unitB} can only have their stars in rows {lineA} and {lineB}, so no other cell in those rows can hold a star. Cross out row {row}, column {col}.",
+      "regionsInRows": "The highlighted regions (regions {region} and {otherRegion}) can only have their stars in rows {lineA} and {lineB}, so no other cell in those rows can hold a star. Cross out row {row}, column {col}.",
+      "regionsInColumns": "The highlighted regions (regions {region} and {otherRegion}) can only have their stars in columns {lineA} and {lineB}, so no other cell in those columns can hold a star. Cross out row {row}, column {col}.",
       "reveal": "Try a star in row {row}, column {col}: it's part of the solution."
     }
   }

@@ -1,5 +1,6 @@
 import { at, type Position, touches } from "@/game/puzzle";
 import { type CellState, starsOf } from "@/game/rules";
+import { findSqueeze, type SqueezeKind } from "@/game/squeeze";
 
 /** Why a hint follows; each kind has a message under `board.hints` in messages/en.json. */
 export type HintKind =
@@ -16,6 +17,10 @@ export type HintKind =
   | "onlyCellInRegion"
   | "regionInRow"
   | "regionInColumn"
+  | "xWingRows"
+  | "xWingColumns"
+  | "regionsInRows"
+  | "regionsInColumns"
   | "reveal";
 
 export interface Hint {
@@ -54,6 +59,7 @@ export function getHint(
     crossByElimination(grid, regions, placed) ??
     onlyCellLeft(grid, regions, placed) ??
     regionInOneLine(grid, regions, placed) ??
+    squeeze(grid, regions, placed) ??
     revealStar(grid, solution)
   );
 }
@@ -231,6 +237,34 @@ function regionInOneLine(grid: CellState[][], regions: number[][], placed: Place
     }
   }
   return null;
+}
+
+const SQUEEZE_KINDS: Record<SqueezeKind, HintKind> = {
+  rows: "xWingRows",
+  columns: "xWingColumns",
+  regionsInRows: "regionsInRows",
+  regionsInColumns: "regionsInColumns",
+};
+
+/** Two rows, columns or regions whose stars can only go in the same two lines, which leaves
+ * no star for the lines' other cells. Named as the message counts them: from 1, in order. */
+function squeeze(grid: CellState[][], regions: number[][], placed: Placed): Hint | null {
+  const openGrid = grid.map((line, row) =>
+    line.map((_, col) => open(grid, regions, placed, [row, col])),
+  );
+  const found = findSqueeze(openGrid, regions);
+  const [cell] = found?.cells ?? [];
+  if (!found || !cell) return null;
+  const [unitA, unitB] = found.units;
+  const [lineA, lineB] = found.lines;
+  const units: Record<string, number> = found.kind.startsWith("regions")
+    ? { region: unitA + 1, otherRegion: unitB + 1 }
+    : { unitA: unitA + 1, unitB: unitB + 1 };
+  return hint(cell, "cross", SQUEEZE_KINDS[found.kind], {
+    ...units,
+    lineA: lineA + 1,
+    lineB: lineB + 1,
+  });
 }
 
 function revealStar(grid: CellState[][], solution: boolean[][]): Hint | null {

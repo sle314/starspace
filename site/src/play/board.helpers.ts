@@ -26,7 +26,7 @@ export interface CellView {
   state: CellState;
   conflict: boolean;
   hinted: boolean;
-  /** The cell is in the region the shown hint names, which the board highlights. */
+  /** The cell is in a region the shown hint names, which the board highlights. */
   inNamedRegion: boolean;
   /** Only the focused cell is in the tab order; arrow keys move between cells. */
   tabIndex: 0 | -1;
@@ -149,7 +149,8 @@ export function boardView(
   elapsed: number,
   t: BoardText,
 ) {
-  const namedRegion = hint?.values.region ?? hint?.values.blockedRegion;
+  const values = hint?.values ?? {};
+  const namedRegions = [values.region ?? values.blockedRegion, values.otherRegion];
   const cells: CellView[] = puzzle.regions.flatMap((line, row) =>
     line.map((region, col) => {
       const key = cellKey([row, col]);
@@ -167,7 +168,7 @@ export function boardView(
         state,
         conflict,
         hinted,
-        inNamedRegion: namedRegion === region + 1,
+        inNamedRegion: namedRegions.includes(region + 1),
         tabIndex: focused[0] === row && focused[1] === col ? 0 : -1,
         label: t(hinted ? "cellHinted" : "cell", {
           row: row + 1,

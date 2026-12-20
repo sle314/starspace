@@ -24,6 +24,11 @@ with no account and nothing to install.
   screen readers hear in every cell's name, follows in brackets). When it finds no step of reasoning, it reveals
   a star of the solution. A hint stays until the next move, hint, Undo or Start over. Undo
   takes back a move; Start over clears the board, as a move Undo can take back too.
+- The steps hints know: the last open cell of a row, column or region; a cell whose star
+  would leave a row, column or region nowhere for its own; a region confined to one row or
+  column; and, once those run out, a squeeze: two rows whose stars can only go in the same
+  two columns (an X-wing), two columns confined to two rows, or two regions confined to two
+  rows or columns. Two regions a hint names are both highlighted.
 - A timer starts with the first mark on a board and counts only while the page is in front
   (not while its tab is hidden or the window is in the background). Start over sets it back
   to zero, and Undo of a Start over gives the time back; solving stops it, and the solved board shows the time and moves it took. A
