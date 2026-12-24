@@ -4,7 +4,7 @@ import { generatePuzzle } from "../src/game/generator";
 import type { Puzzle } from "../src/game/puzzle";
 import { titleLevel } from "../src/play/board.helpers";
 import { requestedPuzzle } from "../src/play/game.helpers";
-import { expect, flushCspViolations, test, watchCspViolations } from "./csp";
+import { expect, flushAndClose, test, watchCspViolations } from "./csp";
 
 const cell = (page: Page, row: number, col: number) =>
   page.getByRole("button", { name: new RegExp(`^Row ${row}, column ${col}, `) });
@@ -363,8 +363,7 @@ test.describe("with motion reduced, so no cross is caught mid-animation", () => 
     await expect(cell(tab, 6, 6)).toHaveAccessibleName(/, crossed out$/);
     const { width: _phoneWidth, height: _phoneHeight, ...phoneStyle } = await look(cell(tab, 6, 6));
     expect(phoneStyle).toEqual(ownStyle);
-    await flushCspViolations(phone);
-    await phone.close();
+    await flushAndClose(phone);
   });
 });
 
@@ -534,7 +533,7 @@ test("a level can be chosen in the menu, and is kept for the next visit", async 
   const later = await context.newPage();
   await later.goto("/");
   await expect(later.getByRole("radio", { name: "Easy" })).toBeChecked();
-  await later.close();
+  await flushAndClose(later);
 
   // At 4 × 4 only Easy is made, whatever was chosen; the choice comes back at 6 × 6.
   await level("Hard").check();
