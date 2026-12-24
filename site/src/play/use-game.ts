@@ -1,8 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { Level } from "@/game/logic";
 import { MAX_SIZE, MIN_SIZE, type Puzzle } from "@/game/puzzle";
 import {
   clampSize,
   DEFAULT_SIZE,
+  type PuzzleName,
   puzzleSearch,
   requestedPuzzle,
   workerCount,
@@ -25,7 +27,7 @@ export function useGame() {
   };
 
   /** Makes a puzzle; a random one gets a second try on a fresh seed, a requested one doesn't. */
-  const load = async (puzzleSize: number, seed: number | null) => {
+  const load = async (puzzleSize: number, seed: number | null, level: Level | null) => {
     job.current?.cancel();
     setStatus("generating");
     const attempts = seed === null ? [randomSeed(), randomSeed()] : [seed];
@@ -34,7 +36,7 @@ export function useGame() {
     for (const attempt of attempts) {
       try {
         // Inside the try: a browser that can't start a worker throws here.
-        const current = generateInWorkers(puzzleSize, attempt, workers);
+        const current = generateInWorkers(puzzleSize, attempt, level, workers);
         job.current = current;
         const made = await current.result;
         setPuzzle(made);
@@ -44,7 +46,12 @@ export function useGame() {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (message === CANCELLED) return;
-        console.warn("puzzle_generation_failed", { size: puzzleSize, seed: attempt, message });
+        console.warn("puzzle_generation_failed", {
+          size: puzzleSize,
+          seed: attempt,
+          level,
+          message,
+        });
       }
     }
     // The menu is where a failure is shown, also when it came from a solved board.
@@ -52,9 +59,9 @@ export function useGame() {
     setStatus("failed");
   };
 
-  const open = (puzzleSize: number, seed: number) => {
+  const open = ({ size: puzzleSize, seed, level }: PuzzleName) => {
     setSize(puzzleSize);
-    void load(puzzleSize, seed);
+    void load(puzzleSize, seed, level);
   };
 
   /** Stops any puzzle being made, leaving the board or menu on screen as it is. */
@@ -72,7 +79,7 @@ export function useGame() {
   // Opens the puzzle the address names, if any, so a reload keeps the same puzzle.
   const openRequested = useEffectEvent(() => {
     const requested = requestedPuzzle(window.location.search);
-    if (requested) open(requested.size, requested.seed);
+    if (requested) open(requested);
   });
   useEffect(() => {
     openRequested();
@@ -91,8 +98,8 @@ export function useGame() {
     growDisabled: generating || size >= MAX_SIZE,
     shrink: () => setSize((current) => clampSize(current - 1)),
     grow: () => setSize((current) => clampSize(current + 1)),
-    start: () => void load(size, null),
-    newPuzzle: () => void load(puzzle?.size ?? size, null),
+    start: () => void load(size, null, null),
+    newPuzzle: () => void load(puzzle?.size ?? size, null, null),
     open,
     back: leave,
     cancel: leave,

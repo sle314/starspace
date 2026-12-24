@@ -1,11 +1,11 @@
-import type { Puzzle } from "@/game/puzzle";
+import type { PuzzleName, ShownPuzzle } from "@/play/game.helpers";
 import { usePuzzleAddress } from "@/play/use-puzzle-address";
 
 /** Shows nothing; opens the puzzle the address names, or the menu when it names none. */
 export function PuzzleAddress(props: {
-  shown: Pick<Puzzle, "size" | "seed"> | null;
+  shown: ShownPuzzle | null;
   busy: boolean;
-  onOpen: (size: number, seed: number) => void;
+  onOpen: (puzzle: PuzzleName) => void;
   onLeave: () => void;
   onKeep: () => void;
 }) {

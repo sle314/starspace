@@ -1,14 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
 import { generatePuzzle } from "../src/game/generator";
+import { requestedPuzzle } from "../src/play/game.helpers";
 
 const cell = (page: Page, row: number, col: number) =>
   page.getByRole("button", { name: new RegExp(`^Row ${row}, column ${col}, `) });
 
 /** Checks that the board shows the puzzle the address names, cell by cell. */
 async function expectBoardOfAddress(page: Page) {
-  const params = new URL(page.url()).searchParams;
-  const puzzle = generatePuzzle(Number(params.get("size")), Number(params.get("seed")));
+  const named = requestedPuzzle(new URL(page.url()).search);
+  if (!named) throw new Error("address_names_no_puzzle");
+  const puzzle = generatePuzzle(named.size, named.seed, named.level);
   await expect(
     page.getByRole("heading", { name: `${puzzle.size} × ${puzzle.size}` }),
   ).toBeVisible();
@@ -468,6 +470,19 @@ test("Back and Forward follow the address between boards and the menu", async ({
   await expect(page).not.toHaveURL(/seed=2024$/);
   await expectBoardOfAddress(page);
   await page.goBack();
+  await expect(page).toHaveURL(/\?size=6&seed=2024$/);
+  await expectBoardOfAddress(page);
+});
+
+test("a link with a level opens the puzzle made for it, and an old link the same as ever", async ({
+  page,
+}) => {
+  await page.goto("/?size=6&level=hard&seed=5");
+  await expect(page).toHaveURL(/\?size=6&level=hard&seed=5$/);
+  await expectBoardOfAddress(page);
+  expect(generatePuzzle(6, 5, "hard").regions).not.toEqual(generatePuzzle(6, 5).regions);
+
+  await page.goto("/?size=6&seed=2024");
   await expect(page).toHaveURL(/\?size=6&seed=2024$/);
   await expectBoardOfAddress(page);
 });

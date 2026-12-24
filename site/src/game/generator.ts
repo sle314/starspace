@@ -372,7 +372,7 @@ function distance(grade: Grade, level: Level): number {
 
 /** Makes a puzzle with exactly one solution; the same size, seed and level always give the
  * same puzzle. See `searchPuzzle`. */
-export function generatePuzzle(size: number, seed: number, level?: Level): Puzzle {
+export function generatePuzzle(size: number, seed: number, level?: Level | null): Puzzle {
   return searchPuzzle(size, seed, level).puzzle;
 }
 
@@ -391,7 +391,7 @@ export function generatePuzzle(size: number, seed: number, level?: Level): Puzzl
 export function searchPuzzle(
   size: number,
   seed: number,
-  level?: Level,
+  level?: Level | null,
   levelBudget = LEVEL_STEPS[size] ?? 0,
 ): { puzzle: Puzzle; steps: number } {
   if (level && !offersLevel(size, level)) throw new Error("level_not_offered");

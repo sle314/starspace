@@ -1,3 +1,5 @@
+import { effectiveLevel } from "@/game/levels";
+import { LEVELS, type Level } from "@/game/logic";
 import { MAX_SIZE, MIN_SIZE, type Puzzle } from "@/game/puzzle";
 
 export const DEFAULT_SIZE = 5;
@@ -14,18 +16,31 @@ export function workerCount(size: number, cores: number | undefined): number {
   return cores >= 4 ? 2 : 1;
 }
 
-/** The address of a puzzle, so a reload or a shared link makes the same one again. */
-export function puzzleSearch(puzzle: Pick<Puzzle, "size" | "seed">): string {
-  return `?size=${puzzle.size}&seed=${puzzle.seed}`;
+/** What makes a puzzle again: its size, seed and level (null for one made as before levels). */
+export interface PuzzleName {
+  size: number;
+  seed: number;
+  level: Level | null;
 }
 
-/** The puzzle an address asks for, or null when it names none (or names one badly). */
-export function requestedPuzzle(search: string): { size: number; seed: number } | null {
+/** A puzzle as far as naming it goes: one on screen, or one an address asks for. */
+export type ShownPuzzle = Pick<Puzzle, "size" | "seed"> & { level?: Level | null };
+
+/** The address of a puzzle, so a reload or a shared link makes the same one again. */
+export function puzzleSearch({ size, seed, level }: ShownPuzzle): string {
+  return level ? `?size=${size}&level=${level}&seed=${seed}` : `?size=${size}&seed=${seed}`;
+}
+
+/** The puzzle an address asks for, or null when it names none (or names one badly). An
+ * unknown level means none, as before levels; a level the size doesn't offer moves to the
+ * nearest one it does, as the menu would. */
+export function requestedPuzzle(search: string): PuzzleName | null {
   const params = new URLSearchParams(search);
   const size = wholeNumber(params.get("size"));
   const seed = wholeNumber(params.get("seed"));
   if (size === null || seed === null || size !== clampSize(size) || seed > 0xffffffff) return null;
-  return { size, seed };
+  const asked = LEVELS.find((level) => level === params.get("level"));
+  return { size, seed, level: asked ? effectiveLevel(size, asked) : null };
 }
 
 // Digits only: `Number` would also read "", " 7", "0x10" and "1e3" as numbers.
@@ -35,7 +50,7 @@ function wholeNumber(text: string | null): number | null {
 
 /** What the game does when the address changes from `previous` to `search`. */
 export type AddressAction =
-  | { type: "open"; size: number; seed: number }
+  | ({ type: "open" } & PuzzleName)
   | { type: "leave" }
   | { type: "keep" }
   | { type: "stay" };
@@ -48,13 +63,16 @@ export type AddressAction =
 export function addressAction(
   previous: string,
   search: string,
-  shown: Pick<Puzzle, "size" | "seed"> | null,
+  shown: ShownPuzzle | null,
   busy: boolean,
 ): AddressAction {
   if (previous === search) return { type: "stay" };
   const requested = requestedPuzzle(search);
   if (requested) {
-    const isShown = shown?.size === requested.size && shown.seed === requested.seed;
+    const isShown =
+      shown?.size === requested.size &&
+      shown.seed === requested.seed &&
+      (shown.level ?? null) === requested.level;
     if (!isShown) return { type: "open", ...requested };
     // Back to the board on screen while another is being made: stop making that one.
     return busy ? { type: "keep" } : { type: "stay" };

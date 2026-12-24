@@ -1,4 +1,5 @@
 import type { GenerateRequest, GenerateResponse } from "@/game/generator-messages";
+import type { Level } from "@/game/logic";
 import type { Puzzle } from "@/game/puzzle";
 
 /** The error message of a job that was cancelled, which is not a failure. */
@@ -11,7 +12,12 @@ export interface PuzzleJob {
 }
 
 /** Generates a puzzle in `count` web workers at once, worker `i` on seed `seed + i`. */
-export function generateInWorkers(size: number, seed: number, count: number): PuzzleJob {
+export function generateInWorkers(
+  size: number,
+  seed: number,
+  level: Level | null,
+  count: number,
+): PuzzleJob {
   const workers: Worker[] = [];
   const stop = () => {
     for (const worker of workers) worker.terminate();
@@ -53,7 +59,7 @@ export function generateInWorkers(size: number, seed: number, count: number): Pu
       // A worker that fails to load reports no message.
       worker.onerror = (event) => fail(event.message || "puzzle_worker_failed");
       worker.onmessageerror = () => fail("puzzle_worker_failed");
-      const request: GenerateRequest = { size, seed: (seed + index) >>> 0 };
+      const request: GenerateRequest = { size, seed: (seed + index) >>> 0, level };
       worker.postMessage(request);
     });
   });

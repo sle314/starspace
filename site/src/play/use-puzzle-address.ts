@@ -1,7 +1,6 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useRef } from "react";
-import type { Puzzle } from "@/game/puzzle";
-import { addressAction } from "@/play/game.helpers";
+import { addressAction, type PuzzleName, type ShownPuzzle } from "@/play/game.helpers";
 
 /** Keeps the game on the puzzle the address names as it changes, as Back and Forward do:
  * `onOpen` makes a newly named puzzle, `onLeave` goes back to the menu, `onKeep` stops making
@@ -13,9 +12,9 @@ export function usePuzzleAddress({
   onLeave,
   onKeep,
 }: {
-  shown: Pick<Puzzle, "size" | "seed"> | null;
+  shown: ShownPuzzle | null;
   busy: boolean;
-  onOpen: (size: number, seed: number) => void;
+  onOpen: (puzzle: PuzzleName) => void;
   onLeave: () => void;
   onKeep: () => void;
 }) {
@@ -23,7 +22,8 @@ export function usePuzzleAddress({
   const previous = useRef(search);
   const follow = useEffectEvent((from: string, to: string) => {
     const action = addressAction(from, to, shown, busy);
-    if (action.type === "open") onOpen(action.size, action.seed);
+    if (action.type === "open")
+      onOpen({ size: action.size, seed: action.seed, level: action.level });
     if (action.type === "leave") onLeave();
     if (action.type === "keep") onKeep();
   });
