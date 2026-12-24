@@ -1,5 +1,11 @@
 import { at, makeGrid, type Position } from "@/game/puzzle";
-import { findSqueeze, type SqueezeFamily } from "@/game/squeeze";
+import { ALL_FAMILIES, findSqueeze, isClassic, type SqueezeFamily } from "@/game/squeeze";
+
+/** How hard a puzzle is: the hardest step reasoning needs, among the steps hints explain. */
+export const LEVELS = ["easy", "medium", "hard"] as const;
+export type Level = (typeof LEVELS)[number];
+/** A level, or "beyond" for a layout reasoning can't finish, where a hint reveals a star. */
+export type Grade = Level | "beyond";
 
 /** How far reasoning alone gets on a layout: whether it finds every star, the squeezes (see
  * `findSqueeze`) it needed on the way, in order, and its work, for budgeting. */
@@ -45,6 +51,17 @@ export function solveLogically(
     for (const [row, col] of squeeze.cells) (open[row] as boolean[])[col] = false;
     squeezes.push(squeeze.family);
   }
+}
+
+/** Easy needs no squeeze, medium only the classic ones, hard any other. */
+export function gradeOf({ solved, squeezes }: LogicalSolve): Grade {
+  if (!solved) return "beyond";
+  if (squeezes.length === 0) return "easy";
+  return squeezes.every(isClassic) ? "medium" : "hard";
+}
+
+export function gradePuzzle(regions: number[][]): Grade {
+  return gradeOf(solveLogically(regions, ALL_FAMILIES));
 }
 
 /** True when reasoning stalled at a point where only an X-wing (two rows confined to two
