@@ -29,6 +29,9 @@ export interface CellView {
   hinted: boolean;
   /** The cell is in a region the shown hint names, or a lesson step points at it. */
   highlighted: boolean;
+  /** For a highlighted cell, which sides face a cell outside the highlighted group (or the
+   * grid's edge), drawn white so the group stands out; null when not highlighted. */
+  highlightEdges: Edges | null;
   /** The key of the tap a lesson step just refused on the cell, new for each refusal so the
    * cell shakes again; null when none. */
   refused: number | null;
@@ -224,7 +227,16 @@ export function namedRegions(values: Record<string, HintValue>): number[] {
 
 export function cellEdges(regions: number[][], row: number, col: number): Edges {
   const region = at(regions, row, col);
-  const differs = (r: number, c: number) => regions[r]?.[c] !== region;
+  return edgesOf((r, c) => regions[r]?.[c] === region, row, col);
+}
+
+/** Which sides of a cell face a cell `inside` says is outside its group, or the grid's edge. */
+export function edgesOf(
+  inside: (row: number, col: number) => boolean,
+  row: number,
+  col: number,
+): Edges {
+  const differs = (r: number, c: number) => !inside(r, c);
   return {
     top: differs(row - 1, col),
     right: differs(row, col + 1),
@@ -259,6 +271,11 @@ export function boardView(
   guide: GuideView = { cells: [], marking: false, spot: null, refused: null },
 ) {
   const named = namedRegions(hint?.values ?? {});
+  const lit = (row: number, col: number) => {
+    const region = puzzle.regions[row]?.[col];
+    if (region === undefined) return false;
+    return includesCell(guide.cells, [row, col]) || named.includes(region + 1);
+  };
   const cells: CellView[] = puzzle.regions.flatMap((line, row) =>
     line.map((region, col) => {
       const key = cellKey([row, col]);
@@ -281,7 +298,8 @@ export function boardView(
         state,
         conflict,
         hinted,
-        highlighted: guided || named.includes(region + 1),
+        highlighted: lit(row, col),
+        highlightEdges: lit(row, col) ? edgesOf(lit, row, col) : null,
         refused:
           guide.refused?.cell[0] === row && guide.refused.cell[1] === col
             ? guide.refused.key

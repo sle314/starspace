@@ -39,7 +39,7 @@ export function PuzzleGrid({
           edges={cell.edges}
           corner={cell.corner}
           hinted={cell.hinted}
-          highlighted={cell.highlighted}
+          highlight={cell.highlightEdges}
           refused={cell.refused}
           solved={solved}
           label={cell.label}

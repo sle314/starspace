@@ -88,6 +88,23 @@ const EDGE_COLOURS = {
   left: ["border-l-grid-line/20", "border-l-grid-line"],
 } as const;
 
+// Around a highlighted group the line is a thick white one, in place of the dark lines; inside
+// the group, lines keep their width but turn faintly white.
+const HIGHLIGHT_EDGES = {
+  top: ["border-t-white/40", "border-t-[3px] border-t-white"],
+  right: ["border-r-white/40", "border-r-[3px] border-r-white"],
+  bottom: ["border-b-white/40", "border-b-[3px] border-b-white"],
+  left: ["border-l-white/40", "border-l-[3px] border-l-white"],
+} as const;
+
+function highlightClasses(edges: Edges, outer: Edges): string[] {
+  return (Object.keys(EDGES) as (keyof Edges)[]).flatMap((side) =>
+    outer[side]
+      ? [HIGHLIGHT_EDGES[side][1]]
+      : [EDGES[side][edges[side] ? 1 : 0], HIGHLIGHT_EDGES[side][0]],
+  );
+}
+
 function edgeClasses(edges: Edges): string[] {
   return (Object.keys(EDGES) as (keyof Edges)[]).flatMap((side) => {
     const index = edges[side] ? 1 : 0;
@@ -111,7 +128,7 @@ export function CellButton({
   edges,
   corner,
   hinted,
-  highlighted,
+  highlight,
   refused,
   solved,
   label,
@@ -125,9 +142,9 @@ export function CellButton({
   edges: Edges;
   corner: GridCorner | null;
   hinted: boolean;
-  /** In a region the shown hint names, or a lesson step points at: every such cell gets a ring,
-   * so the group stands out. */
-  highlighted: boolean;
+  /** In a region the shown hint names, or a lesson step points at: the sides facing out of the
+   * group, which get a thick white line so the group stands out; null when not highlighted. */
+  highlight: Edges | null;
   /** The key of a tap a lesson step didn't allow here: the cell shakes, and again for each new
    * key. */
   refused: number | null;
@@ -153,13 +170,13 @@ export function CellButton({
         // Forced colours draw every ring as an outline, so focus takes a double one of its own.
         "relative flex aspect-square items-center justify-center transition-transform focus-visible:z-10 focus-visible:rounded-none focus-visible:-outline-offset-2 forced-colors:focus-visible:-outline-offset-[5px] forced-colors:focus-visible:outline-[5px] forced-colors:focus-visible:outline-[CanvasText] forced-colors:focus-visible:outline-double",
         REGIONS[region % REGIONS.length],
-        edgeClasses(edges),
+        highlight ? highlightClasses(edges, highlight) : edgeClasses(edges),
         corner && CORNERS[corner],
         !solved && "motion-safe:active:scale-95",
-        // A white wash over the region's colour, under the marks; forced colours drop both the
-        // wash and the ring (a shadow), so an outline marks the region there.
-        highlighted &&
-          "bg-[linear-gradient(oklch(1_0_0/0.35),oklch(1_0_0/0.35))] inset-ring-2 inset-ring-white/70 forced-colors:outline-2 forced-colors:-outline-offset-4 forced-colors:outline-[Highlight] forced-colors:outline-solid",
+        // A faint white wash over the region's colour, under the marks; forced colours repaint
+        // the borders alike and drop the wash, so an outline marks the group there.
+        highlight &&
+          "bg-[linear-gradient(oklch(1_0_0/0.15),oklch(1_0_0/0.15))] forced-colors:outline-2 forced-colors:-outline-offset-4 forced-colors:outline-[Highlight] forced-colors:outline-solid",
         refused !== null && [SHAKES[refused % SHAKES.length], "motion-reduce:animate-none"],
         // Forced colours drop the shadow too: a dashed square inside the cell marks it there,
         // clear of the region's outline at the edge.

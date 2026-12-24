@@ -13,6 +13,7 @@ import {
   cellEdges,
   DRAG_CLICK_MS,
   dragAllowed,
+  edgesOf,
   extendPath,
   focusTarget,
   gridCorner,
@@ -402,6 +403,13 @@ describe("a guided board", () => {
     expect(at(1, 2)?.label).toBe("Row 2, column 3, region 4, empty, highlighted");
     expect(at(0, 0)).toMatchObject({ highlighted: false, refused: null });
     expect(at(4, 4)?.refused).toBe(3);
+  });
+
+  it("outlines a highlighted group only where it meets the rest of the grid", () => {
+    const row = (r: number, c: number) => r === 1 && c >= 0 && c < 3;
+    expect(edgesOf(row, 1, 0)).toEqual({ top: true, right: false, bottom: true, left: true });
+    expect(edgesOf(row, 1, 1)).toEqual({ top: true, right: false, bottom: true, left: false });
+    expect(edgesOf(row, 1, 2)).toEqual({ top: true, right: true, bottom: true, left: false });
   });
 
   it("rings a read step's spot like a hint, apart from the cells it points at", () => {
