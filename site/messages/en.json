@@ -71,6 +71,7 @@
     "generating": "Making a puzzle…",
     "cell": "Row {row}, column {col}, region {region}, {state}",
     "cellHinted": "Row {row}, column {col}, region {region}, {state}, hinted",
+    "cellHighlighted": "Row {row}, column {col}, region {region}, {state}, highlighted",
     "state": {
       "empty": "empty",
       "cross": "crossed out",

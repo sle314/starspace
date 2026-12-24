@@ -4,7 +4,6 @@ import type { Puzzle } from "@/game/puzzle";
 import {
   BoardActions,
   BoardFrame,
-  BoardGrid,
   BoardHeader,
   BoardHeading,
   BoardMoves,
@@ -12,8 +11,6 @@ import {
   BoardStats,
   BoardTime,
   BoardTitle,
-  CellButton,
-  CellMark,
   GeneratingIcon,
   HintMessage,
   HintText,
@@ -24,6 +21,7 @@ import {
   SolvedStats,
   SolvedTitle,
 } from "@/play/board.style";
+import { PuzzleGrid } from "@/play/puzzle-grid";
 import { useBoard } from "@/play/use-board";
 import { Button } from "@/shared/ui/button";
 
@@ -106,32 +104,17 @@ export function Board({
       </BoardHeader>
       <HintMessage>{hintText && <HintText key={hintKey}>{hintText}</HintText>}</HintMessage>
       <BoardFrame>
-        <BoardGrid
+        <PuzzleGrid
           size={size}
+          cells={cells}
           solved={solved}
           label={t("grid")}
-          onPointerDown={startDrag}
-          onPointerMove={moveDrag}
-        >
-          {cells.map((cell) => (
-            <CellButton
-              key={cell.key}
-              region={cell.region}
-              edges={cell.edges}
-              corner={cell.corner}
-              hinted={cell.hinted}
-              highlighted={cell.inNamedRegion}
-              solved={solved}
-              label={cell.label}
-              tabIndex={cell.tabIndex}
-              ref={(element) => registerCell(cell.row, cell.col, element)}
-              onClick={() => tap(cell.row, cell.col)}
-              onKeyDown={(event) => moveFocus(cell.row, cell.col, event)}
-            >
-              <CellMark state={cell.state} conflict={cell.conflict} solved={solved} />
-            </CellButton>
-          ))}
-        </BoardGrid>
+          registerCell={registerCell}
+          tap={tap}
+          moveFocus={moveFocus}
+          startDrag={startDrag}
+          moveDrag={moveDrag}
+        />
         {solved && (
           <SolvedOverlay>
             <SolvedStar />

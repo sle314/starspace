@@ -6,14 +6,19 @@ import type { HintKind } from "@/game/hints";
 import { getHint } from "@/game/hints";
 import { solutionGrid } from "@/game/solver";
 import {
+  type BoardGuide,
   boardAfter,
   boardView,
   cellAt,
   cellEdges,
   DRAG_CLICK_MS,
+  dragAllowed,
   extendPath,
   focusTarget,
   gridCorner,
+  guideDone,
+  guidedPath,
+  guideRefusal,
   hintMessageValues,
   isDragClick,
   namedRegions,
@@ -186,7 +191,7 @@ describe("boardView", () => {
       col: 1,
       label: "Row 2, column 2, region 4, star breaking a rule, hinted",
     });
-    expect(view.cells.some((cell) => cell.inNamedRegion)).toBe(false);
+    expect(view.cells.some((cell) => cell.highlighted)).toBe(false);
   });
 
   it("highlights every cell of the region a hint names", () => {
@@ -198,7 +203,7 @@ describe("boardView", () => {
       values: { row: 1, col: 2, blockedRegion: 3 },
     } as const;
     const view = boardView(puzzle, newBoard(5), hint, [0, 0], 0, t);
-    const named = view.cells.filter((cell) => cell.inNamedRegion);
+    const named = view.cells.filter((cell) => cell.highlighted);
     expect(named.map((cell) => cell.key)).toEqual(
       view.cells.filter((cell) => cell.region === 2).map((cell) => cell.key),
     );
@@ -214,7 +219,7 @@ describe("boardView", () => {
       values: { row: 1, col: 3, region: 2, otherRegion: 4, lineA: 4, lineB: 5 },
     } as const;
     const view = boardView(puzzle, newBoard(5), hint, [0, 0], 0, t);
-    const named = new Set(view.cells.filter((cell) => cell.inNamedRegion).map((c) => c.region));
+    const named = new Set(view.cells.filter((cell) => cell.highlighted).map((c) => c.region));
     expect(named).toEqual(new Set([1, 3]));
     expect(view.hintText).toBe(
       "The highlighted regions (regions 2 and 4) can only have their stars in rows 4 and 5, so no other cell in those rows can hold a star. Cross out row 1, column 3.",
@@ -230,7 +235,7 @@ describe("boardView", () => {
       values: { row: 3, col: 2, units: [1, 2, 4], lines: [1, 3, 5], regions: [1, 3, 5] },
     } as const;
     const view = boardView(puzzle, newBoard(5), hint, [0, 0], 0, t);
-    const named = new Set(view.cells.filter((cell) => cell.inNamedRegion).map((c) => c.region));
+    const named = new Set(view.cells.filter((cell) => cell.highlighted).map((c) => c.region));
     expect(named).toEqual(new Set([0, 2, 4]));
     expect(view.hintText).toBe(
       "Rows 1, 2, and 4 can only have their stars in the highlighted regions (regions 1, 3, and 5), so no other cell in those regions can hold a star. Cross out row 3, column 2.",
@@ -309,5 +314,105 @@ describe("namedRegions", () => {
     expect(namedRegions({ region: 2, otherRegion: 4, lineA: 1, lineB: 2 })).toEqual([2, 4]);
     expect(namedRegions({ units: [1, 2], lines: [5, 6], regions: [5, 6] })).toEqual([5, 6]);
     expect(namedRegions({ row: 1, col: 1 })).toEqual([]);
+  });
+});
+
+describe("a guided board", () => {
+  const crossStep: BoardGuide = {
+    id: "drag",
+    cells: [
+      [1, 2],
+      [1, 3],
+    ],
+    goal: "cross",
+    hint: null,
+    spot: null,
+    focus: [1, 2],
+  };
+  const starStep: BoardGuide = { ...crossStep, id: "star", cells: [[0, 0]], goal: "star" };
+  const readStep: BoardGuide = { ...crossStep, id: "row", goal: null };
+  const empty = newBoard(5);
+
+  it("lets only the step's cells react, and only toward its goal", () => {
+    expect(guideRefusal(crossStep, empty.grid, [1, 2])).toBeNull();
+    expect(guideRefusal(crossStep, empty.grid, [0, 0])).toBe("elsewhere");
+    expect(guideRefusal(readStep, empty.grid, [1, 2])).toBe("read");
+    const crossed = tapCell(empty, SMALL_REGIONS, 1, 2);
+    // A second tap would make a star, which a crossing step doesn't ask for.
+    expect(guideRefusal(crossStep, crossed.grid, [1, 2])).toBe("wrongMark");
+  });
+
+  it("counts the cross on the way to a star as progress, and judges the state a tap leaves", () => {
+    expect(guideRefusal(starStep, empty.grid, [0, 0])).toBeNull();
+    const crossed = tapCell(empty, SMALL_REGIONS, 0, 0);
+    expect(guideRefusal(starStep, crossed.grid, [0, 0])).toBeNull();
+    const starred = tapCell(crossed, SMALL_REGIONS, 0, 0);
+    expect(guideRefusal(starStep, starred.grid, [0, 0])).toBe("wrongMark");
+  });
+
+  it("crosses out only the step's cells along a drag", () => {
+    const path = [
+      [1, 1],
+      [1, 2],
+      [1, 3],
+      [1, 4],
+    ] as const;
+    expect(guidedPath(crossStep, path)).toEqual([
+      [1, 2],
+      [1, 3],
+    ]);
+    expect(guidedPath(starStep, path)).toEqual([]);
+  });
+
+  it("lets a press start a drag only on the play board or a step that asks for crosses", () => {
+    expect(dragAllowed(null)).toBe(true);
+    expect(dragAllowed(crossStep)).toBe(true);
+    expect(dragAllowed(starStep)).toBe(false);
+    expect(dragAllowed(readStep)).toBe(false);
+  });
+
+  it("finishes a step however its cells got their marks, single taps for a drag included", () => {
+    expect(guideDone(crossStep, empty.grid)).toBe(false);
+    const oneTapped = tapCell(empty, SMALL_REGIONS, 1, 2);
+    expect(guideDone(crossStep, oneTapped.grid)).toBe(false);
+    expect(guideDone(crossStep, tapCell(oneTapped, SMALL_REGIONS, 1, 3).grid)).toBe(true);
+    const starred = tapCell(tapCell(empty, SMALL_REGIONS, 0, 0), SMALL_REGIONS, 0, 0);
+    expect(guideDone(starStep, starred.grid)).toBe(true);
+    expect(guideDone(readStep, starred.grid)).toBe(false);
+    // A cell a star rules out counts as crossed.
+    const ruledOut = { ...crossStep, cells: [[0, 1]] as const };
+    expect(guideDone(ruledOut, starred.grid)).toBe(true);
+  });
+
+  it("sets a board outright to restore one", () => {
+    const crossed = tapCell(empty, SMALL_REGIONS, 1, 2);
+    expect(boardAfter(crossed, SMALL_REGIONS, { type: "restore", board: empty })).toBe(empty);
+  });
+
+  it("names and rings the cells a step points at, and marks a refused one", () => {
+    const view = boardView(puzzle, empty, null, [0, 0], 0, t, {
+      cells: crossStep.cells,
+      spot: null,
+      refused: { cell: [4, 4], key: 3 },
+    });
+    const at = (row: number, col: number) =>
+      view.cells.find((cell) => cell.row === row && cell.col === col);
+    expect(at(1, 2)).toMatchObject({ highlighted: true, refused: null });
+    expect(at(1, 2)?.label).toBe("Row 2, column 3, region 4, empty, highlighted");
+    expect(at(0, 0)).toMatchObject({ highlighted: false, refused: null });
+    expect(at(4, 4)?.refused).toBe(3);
+  });
+
+  it("rings a read step's spot like a hint, apart from the cells it points at", () => {
+    const view = boardView(puzzle, empty, null, [0, 0], 0, t, {
+      cells: crossStep.cells,
+      spot: [2, 2],
+      refused: null,
+    });
+    const at = (row: number, col: number) =>
+      view.cells.find((cell) => cell.row === row && cell.col === col);
+    expect(at(2, 2)).toMatchObject({ hinted: true, highlighted: false });
+    expect(at(2, 2)?.label).toMatch(/, hinted$/);
+    expect(at(1, 2)).toMatchObject({ hinted: false, highlighted: true });
   });
 });

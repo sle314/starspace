@@ -2,7 +2,7 @@ import { type Board, crossCells, restart, tapCell, undo } from "@/game/board";
 import type { Hint, HintKind, HintValue } from "@/game/hints";
 import type { Level } from "@/game/logic";
 import { at, type Position, type Puzzle } from "@/game/puzzle";
-import type { CellState } from "@/game/rules";
+import { type CellState, nextMark } from "@/game/rules";
 import { locale, type Translate } from "@/i18n";
 import { formatElapsed } from "@/play/stopwatch.helpers";
 
@@ -27,8 +27,11 @@ export interface CellView {
   state: CellState;
   conflict: boolean;
   hinted: boolean;
-  /** The cell is in a region the shown hint names, which the board highlights. */
-  inNamedRegion: boolean;
+  /** The cell is in a region the shown hint names, or a lesson step points at it. */
+  highlighted: boolean;
+  /** The key of the tap a lesson step just refused on the cell, new for each refusal so the
+   * cell shakes again; null when none. */
+  refused: number | null;
   /** Only the focused cell is in the tab order; arrow keys move between cells. */
   tabIndex: 0 | -1;
   label: string;
@@ -40,6 +43,7 @@ export type BoardText = Translate<
   | "titleLevel"
   | "cell"
   | "cellHinted"
+  | "cellHighlighted"
   | "solvedStats"
   | "solvedIn"
   | `state.${StateKey}`
@@ -57,7 +61,9 @@ export type BoardAction =
   | { type: "tap"; row: number; col: number }
   | { type: "cross"; from: Board; cells: readonly Position[] }
   | { type: "undo" }
-  | { type: "restart" };
+  | { type: "restart" }
+  // Only a lesson sets a board outright, to go back a step.
+  | { type: "restore"; board: Board };
 
 /** The board once the player has done `action` on it. */
 export function boardAfter(board: Board, regions: number[][], action: BoardAction): Board {
@@ -65,7 +71,61 @@ export function boardAfter(board: Board, regions: number[][], action: BoardActio
   // Worked out from the board the drag began on, so the whole drag stays one move.
   if (action.type === "cross") return crossCells(action.from, regions, action.cells);
   if (action.type === "undo") return undo(board, regions);
+  if (action.type === "restore") return action.board;
   return restart(board);
+}
+
+/** What a lesson step lets the board do: only `cells` react, and only toward `goal` (null: no
+ * cell reacts, the step is read). `hint` shows as the board's hint; `spot`, a cell the step
+ * tells the others in relation to, gets the hint's ring; `focus`, when the step changes
+ * (`id`), takes the keyboard focus. */
+export interface BoardGuide {
+  id: string;
+  cells: readonly Position[];
+  goal: "cross" | "star" | null;
+  hint: Hint | null;
+  spot: Position | null;
+  focus: Position | null;
+}
+
+/** Why a guided board refuses a tap: the step is only read, the cell isn't one it points at,
+ * or the tap would make the wrong mark there. */
+export type Refusal = "read" | "elsewhere" | "wrongMark";
+
+const includesCell = (cells: readonly Position[], [row, col]: Position) =>
+  cells.some(([r, c]) => r === row && c === col);
+
+/** Why `guide` refuses a tap on `cell`, or null when it allows it. A tap is judged by the
+ * state it leaves: on the way to a star, the cross in between is progress. */
+export function guideRefusal(
+  guide: BoardGuide,
+  grid: CellState[][],
+  cell: Position,
+): Refusal | null {
+  if (!guide.goal) return "read";
+  if (!includesCell(guide.cells, cell)) return "elsewhere";
+  const next = nextMark(at(grid, ...cell));
+  const allowed = guide.goal === "cross" ? next === "cross" : next === "cross" || next === "star";
+  return allowed ? null : "wrongMark";
+}
+
+/** Whether a press may start a drag: always on the play board, and on a guided one only when
+ * the step asks for crosses, so a tap that slides a little still counts as a tap. */
+export function dragAllowed(guide: BoardGuide | null): boolean {
+  return guide === null || guide.goal === "cross";
+}
+
+/** The cells of a drag's path a guided board crosses out: the step's own, when it asks for crosses. */
+export function guidedPath(guide: BoardGuide, path: readonly Position[]): Position[] {
+  return guide.goal === "cross" ? path.filter((cell) => includesCell(guide.cells, cell)) : [];
+}
+
+/** Whether every cell a step points at shows its goal, however it got there: taps, a drag or
+ * the keyboard. A cell a star rules out counts as crossed. */
+export function guideDone(guide: BoardGuide, grid: CellState[][]): boolean {
+  if (!guide.goal) return false;
+  const wanted: CellState[] = guide.goal === "star" ? ["star"] : ["cross", "auto-cross"];
+  return guide.cells.every((cell) => wanted.includes(at(grid, ...cell)));
 }
 
 export function cellKey([row, col]: Position): string {
@@ -187,14 +247,22 @@ export function boardView(
   focused: Position,
   elapsed: number,
   t: BoardText,
+  guide: {
+    cells: readonly Position[];
+    spot: Position | null;
+    refused: { cell: Position; key: number } | null;
+  } = { cells: [], spot: null, refused: null },
 ) {
-  const highlighted = namedRegions(hint?.values ?? {});
+  const named = namedRegions(hint?.values ?? {});
   const cells: CellView[] = puzzle.regions.flatMap((line, row) =>
     line.map((region, col) => {
       const key = cellKey([row, col]);
       const state = at(board.grid, row, col);
       const conflict = at(board.conflicts, row, col);
-      const hinted = hint?.row === row && hint.col === col;
+      const hinted =
+        (hint?.row === row && hint.col === col) ||
+        (guide.spot?.[0] === row && guide.spot[1] === col);
+      const guided = includesCell(guide.cells, [row, col]);
       const stateText = t(`state.${conflict ? "conflict" : STATE_KEYS[state]}`);
       return {
         key,
@@ -206,9 +274,13 @@ export function boardView(
         state,
         conflict,
         hinted,
-        inNamedRegion: highlighted.includes(region + 1),
+        highlighted: guided || named.includes(region + 1),
+        refused:
+          guide.refused?.cell[0] === row && guide.refused.cell[1] === col
+            ? guide.refused.key
+            : null,
         tabIndex: focused[0] === row && focused[1] === col ? 0 : -1,
-        label: t(hinted ? "cellHinted" : "cell", {
+        label: t(hinted ? "cellHinted" : guided ? "cellHighlighted" : "cell", {
           row: row + 1,
           col: col + 1,
           region: region + 1,

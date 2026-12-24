@@ -231,7 +231,7 @@
   }
 }
 
-/* A star that breaks a rule shakes once when it appears. */
+/* A star that breaks a rule, or a cell a lesson step refuses, shakes once. */
 @keyframes conflict-shake {
   0%,
   100% {
@@ -248,4 +248,23 @@
 
 @utility animate-shake {
   animation: conflict-shake 0.25s ease-in-out;
+}
+
+/* The same shake under another name, which restarts it on an element already shaken. */
+@keyframes conflict-shake-again {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25%,
+  75% {
+    transform: translateX(-2px);
+  }
+  50% {
+    transform: translateX(2px);
+  }
+}
+
+@utility animate-shake-again {
+  animation: conflict-shake-again 0.25s ease-in-out;
 }
