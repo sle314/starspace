@@ -88,6 +88,15 @@ export interface BoardGuide {
   focus: Position | null;
 }
 
+/** What a board shows of a guide: the cells it points at, whether they are to be marked, its
+ * spot, and the cell whose tap it just refused, with that refusal's key. */
+export interface GuideView {
+  cells: readonly Position[];
+  marking: boolean;
+  spot: Position | null;
+  refused: { cell: Position; key: number } | null;
+}
+
 /** Why a guided board refuses a tap: the step is only read, the cell isn't one it points at,
  * or the tap would make the wrong mark there. */
 export type Refusal = "read" | "elsewhere" | "wrongMark";
@@ -247,11 +256,7 @@ export function boardView(
   focused: Position,
   elapsed: number,
   t: BoardText,
-  guide: {
-    cells: readonly Position[];
-    spot: Position | null;
-    refused: { cell: Position; key: number } | null;
-  } = { cells: [], spot: null, refused: null },
+  guide: GuideView = { cells: [], marking: false, spot: null, refused: null },
 ) {
   const named = namedRegions(hint?.values ?? {});
   const cells: CellView[] = puzzle.regions.flatMap((line, row) =>
@@ -259,10 +264,12 @@ export function boardView(
       const key = cellKey([row, col]);
       const state = at(board.grid, row, col);
       const conflict = at(board.conflicts, row, col);
-      const hinted =
+      const guided = includesCell(guide.cells, [row, col]);
+      const ringed =
         (hint?.row === row && hint.col === col) ||
         (guide.spot?.[0] === row && guide.spot[1] === col);
-      const guided = includesCell(guide.cells, [row, col]);
+      // Cells a step asks the player to mark get the hint's ring, so they stand out most.
+      const hinted = ringed || (guide.marking && guided);
       const stateText = t(`state.${conflict ? "conflict" : STATE_KEYS[state]}`);
       return {
         key,
@@ -280,7 +287,7 @@ export function boardView(
             ? guide.refused.key
             : null,
         tabIndex: focused[0] === row && focused[1] === col ? 0 : -1,
-        label: t(hinted ? "cellHinted" : guided ? "cellHighlighted" : "cell", {
+        label: t(ringed ? "cellHinted" : guided ? "cellHighlighted" : "cell", {
           row: row + 1,
           col: col + 1,
           region: region + 1,

@@ -55,6 +55,26 @@ with no account and nothing to install.
   always did, made the old way: from 6×6 to 8×8, one seed in three looked for a puzzle that
   needs an X-wing, settling for its first puzzle after about a second.
 
+## Learning
+
+- Learn to play (`/learn`, linked from the site header and the menu) is a lesson on one
+  small Easy puzzle, 6×6, in 14 steps: the rules (rows, columns, regions, touching), the
+  controls (a tap to cross out, a drag, two taps for a star), the steps hints explain (a
+  star that would leave a column nowhere for its own, a region confined to a row, the last
+  open cell of a row), and then the last four stars left to the player, counted down as
+  they go in.
+- Each step says, above the board, what it shows and why, and highlights its cells. A step
+  that is read goes on with Next; a step that asks for marks goes on by itself once its
+  highlighted cells have them. When a step repeats a reason already taught, Next crosses
+  those cells out for the player.
+- Only the highlighted cells react: a tap anywhere else, or a mark the step doesn't ask for,
+  is refused with a shake and a line saying why, and leaves no mark.
+- Back puts back the board the previous step began with. Hint, Undo and Start over appear in
+  the last step only; Undo there never reaches back into the lesson's steps.
+- Each step's text is read out to screen readers just after the focus moves: to Next on a
+  step that is read, and to the first highlighted cell on one that asks for marks. A hint on
+  the last step is read out on its own.
+
 ## Intent
 
 A calm, quick puzzle to pick up for a few minutes: endless fresh puzzles, a clear board in

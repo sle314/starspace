@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { SiteHeaderBar, SiteHeaderRow, SiteNameLink } from "@/layout/site-header.style";
+import { HeaderLink, SiteHeaderBar, SiteHeaderRow, SiteNameLink } from "@/layout/site-header.style";
 import { ThemeToggle } from "@/layout/theme-toggle";
 
 export async function SiteHeader() {
@@ -8,6 +8,7 @@ export async function SiteHeader() {
     <SiteHeaderBar>
       <SiteHeaderRow>
         <SiteNameLink href="/">{t("site.name")}</SiteNameLink>
+        <HeaderLink href="/learn">{t("learn.link")}</HeaderLink>
         <ThemeToggle
           labels={{
             system: t("theme.system"),

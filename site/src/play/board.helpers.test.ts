@@ -392,12 +392,13 @@ describe("a guided board", () => {
   it("names and rings the cells a step points at, and marks a refused one", () => {
     const view = boardView(puzzle, empty, null, [0, 0], 0, t, {
       cells: crossStep.cells,
+      marking: true,
       spot: null,
       refused: { cell: [4, 4], key: 3 },
     });
     const at = (row: number, col: number) =>
       view.cells.find((cell) => cell.row === row && cell.col === col);
-    expect(at(1, 2)).toMatchObject({ highlighted: true, refused: null });
+    expect(at(1, 2)).toMatchObject({ highlighted: true, hinted: true, refused: null });
     expect(at(1, 2)?.label).toBe("Row 2, column 3, region 4, empty, highlighted");
     expect(at(0, 0)).toMatchObject({ highlighted: false, refused: null });
     expect(at(4, 4)?.refused).toBe(3);
@@ -406,6 +407,7 @@ describe("a guided board", () => {
   it("rings a read step's spot like a hint, apart from the cells it points at", () => {
     const view = boardView(puzzle, empty, null, [0, 0], 0, t, {
       cells: crossStep.cells,
+      marking: false,
       spot: [2, 2],
       refused: null,
     });

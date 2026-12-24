@@ -1,4 +1,5 @@
-import { LoaderCircle, Star } from "lucide-react";
+import { GraduationCap, LoaderCircle, Star } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function MenuBox({ children }: { children: ReactNode }) {
@@ -136,6 +137,18 @@ export function ControlsHelp({ children }: { children: ReactNode }) {
     <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       {children}
     </ul>
+  );
+}
+
+export function LearnLink({ children }: { children: string }) {
+  return (
+    <Link
+      href="/learn"
+      className="-mt-6 flex items-center gap-1.5 text-sm underline-offset-4 hover:underline"
+    >
+      <GraduationCap aria-hidden="true" className="size-4" />
+      {children}
+    </Link>
   );
 }
 

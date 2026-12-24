@@ -3,8 +3,9 @@
 A logic puzzle in the browser. Put one star in every row, every column and every coloured
 region of the grid, and never let two stars touch, not even diagonally. Tap a cell once to
 cross it out, twice for a star, three times to clear it. Every puzzle is generated on the
-spot, has exactly one solution, and can be solved by reasoning alone. `docs/product.md` has
-the full rules; `AGENTS.md` is the rulebook for working on the code.
+spot, has exactly one solution, and can be solved by reasoning alone. New players can go
+through a step-by-step lesson at `/learn`. `docs/product.md` has the full rules;
+`AGENTS.md` is the rulebook for working on the code.
 
 Built with Next.js 16, React 19, Tailwind 4, shadcn/ui on Base UI and next-intl; checked
 with Biome, Vitest and Playwright in CI and deployed to Vercel from GitHub Actions. Puzzles

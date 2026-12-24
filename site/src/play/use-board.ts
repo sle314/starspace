@@ -147,7 +147,9 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
     endDrag();
   }
 
-  const guideView = guide ? { cells: guide.cells, spot: guide.spot, refused: refusal } : undefined;
+  const guideView = guide
+    ? { cells: guide.cells, marking: guide.goal !== null, spot: guide.spot, refused: refusal }
+    : undefined;
   return {
     ...boardView(puzzle, board, guide?.hint ?? hint, focused, stopwatch.elapsed, t, guideView),
     board,
@@ -230,7 +232,8 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
       }
       act({ type: "cross", from: current.from, cells });
     },
-    /** Sets the board outright, for a lesson going back a step. */
+    /** Sets the board outright, for a lesson moving between steps; ends any drag, whose
+     * crosses were worked out for the step before. */
     restore: (to: Board) => act({ type: "restore", board: to }),
     undo: () => act({ type: "undo" }),
     restart: () => act({ type: "restart" }),

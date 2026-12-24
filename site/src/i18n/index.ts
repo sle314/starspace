@@ -7,6 +7,7 @@ export const CLIENT_NAMESPACES = [
   "error",
   "menu",
   "board",
+  "learn",
 ] as const satisfies readonly (keyof Messages)[];
 
 type ClientNamespace = (typeof CLIENT_NAMESPACES)[number];

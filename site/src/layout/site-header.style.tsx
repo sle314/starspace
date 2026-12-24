@@ -13,6 +13,15 @@ export function SiteHeaderRow({ children }: { children: ReactNode }) {
   );
 }
 
+export function HeaderLink(props: Omit<ComponentProps<typeof Link>, "className">) {
+  return (
+    <Link
+      {...props}
+      className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+    />
+  );
+}
+
 export function SiteNameLink(props: Omit<ComponentProps<typeof Link>, "className">) {
   return (
     <Link

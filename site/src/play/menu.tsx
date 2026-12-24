@@ -4,6 +4,7 @@ import type { Level } from "@/game/logic";
 import {
   ControlsHelp,
   ControlsHelpItem,
+  LearnLink,
   LevelChoice,
   LevelGroup,
   LevelNote,
@@ -134,6 +135,7 @@ export function Menu({
         <ControlsHelpItem>{t("tapThrice")}</ControlsHelpItem>
         <ControlsHelpItem>{t("drag")}</ControlsHelpItem>
       </ControlsHelp>
+      <LearnLink>{t("learn")}</LearnLink>
     </MenuBox>
   );
 }

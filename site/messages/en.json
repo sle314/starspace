@@ -33,9 +33,26 @@
     "tapOnce": "Tap once: cross",
     "tapTwice": "Twice: star",
     "tapThrice": "Three times: clear",
-    "drag": "Drag: cross out many"
+    "drag": "Drag: cross out many",
+    "learn": "New here? Learn to play"
   },
   "learn": {
+    "link": "Learn to play",
+    "title": "Learn to play",
+    "description": "A step-by-step lesson in Starspace: the rules, the controls and the reasoning, on one small puzzle.",
+    "progress": "Step {step} of {count}",
+    "next": "Next",
+    "back": "Back",
+    "doneTitle": "You solved it",
+    "doneText": "Those are the basics. Bigger and harder puzzles also need squeezes, where a few rows, columns or regions must share their stars among themselves. Hint shows those too, whenever you are stuck.",
+    "play": "Play a puzzle",
+    "again": "Go through the lesson again",
+    "refused": {
+      "read": "Nothing to mark on this step: read it, then press Next.",
+      "elsewhere": "{count, plural, one {This step is about the cell with the bright ring. Tap that one.} other {This step is about the # cells with the bright ring. Tap one of those.}}",
+      "crossOnly": "That cell is already crossed out; another tap would put a star there.",
+      "starDone": "That cell already has its star; another tap would clear it."
+    },
     "steps": {
       "row": "A puzzle is a square grid split into coloured regions. Every row holds exactly one star, like the highlighted one.",
       "column": "Every column holds exactly one star too.",
