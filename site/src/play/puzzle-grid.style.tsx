@@ -156,9 +156,10 @@ export function CellButton({
         edgeClasses(edges),
         corner && CORNERS[corner],
         !solved && "motion-safe:active:scale-95",
-        // Forced colours drop the ring (a shadow), so an outline marks the region there.
+        // A white wash over the region's colour, under the marks; forced colours drop both the
+        // wash and the ring (a shadow), so an outline marks the region there.
         highlighted &&
-          "inset-ring-[3px] inset-ring-grid-line/50 forced-colors:outline-2 forced-colors:-outline-offset-4 forced-colors:outline-[Highlight] forced-colors:outline-solid",
+          "bg-[linear-gradient(oklch(1_0_0/0.35),oklch(1_0_0/0.35))] inset-ring-2 inset-ring-white/70 forced-colors:outline-2 forced-colors:-outline-offset-4 forced-colors:outline-[Highlight] forced-colors:outline-solid",
         refused !== null && [SHAKES[refused % SHAKES.length], "motion-reduce:animate-none"],
         // Forced colours drop the shadow too: a dashed square inside the cell marks it there,
         // clear of the region's outline at the edge.
