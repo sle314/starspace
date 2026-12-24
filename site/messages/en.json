@@ -35,6 +35,24 @@
     "tapThrice": "Three times: clear",
     "drag": "Drag: cross out many"
   },
+  "learn": {
+    "steps": {
+      "row": "A puzzle is a square grid split into coloured regions. Every row holds exactly one star, like the highlighted one.",
+      "column": "Every column holds exactly one star too.",
+      "region": "And so does every coloured region, like the highlighted one: one star each.",
+      "touch": "Two stars never touch, not even at a corner: a star in the cell with the bright ring would rule out the eight highlighted cells around it.",
+      "cross": "Tap a cell once to cross it out: a cross marks a cell that can't hold a star. Cross out the highlighted cell.",
+      "drag": "Drag across the highlighted cells to cross them all out at once. Tapping each once works too.",
+      "star": "Tap a cell twice to put a star in it. Put a star in the highlighted cell: every cell it rules out is crossed out for you.",
+      "same": "{count, plural, one {The same reasoning rules out the highlighted cell too. Press Next to cross it out.} other {The same reasoning rules out the # highlighted cells too. Press Next to cross them out.}}",
+      "finish": "Now finish it yourself: {count, plural, one {# star} other {# stars}} to go. Hint shows the next step if you get stuck."
+    },
+    "ideas": {
+      "wouldEmpty": "That is how most crosses are found: imagine a star in a cell, and if it would leave a row, column or region nowhere for its own star, the cell can't hold one.",
+      "regionInLine": "Here the highlighted region's open cells all lie in this row, so its star must be in the row, and no other cell of the row can hold one.",
+      "lastCell": "When a row, column or region has only one cell left where a star can go, the star goes there."
+    }
+  },
   "board": {
     "title": "{size} × {size}",
     "titleLevel": "{size} × {size} · {level, select, easy {Easy} medium {Medium} hard {Hard} other {{level}}}",
