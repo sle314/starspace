@@ -65,6 +65,20 @@ describe("getHint", () => {
     expect(kinds).not.toContain("reveal");
   });
 
+  it("explains the squeezes of three lines or into regions where the classic ones stall", () => {
+    // Before those squeezes, hints ran out on both of these and revealed a star.
+    for (const [size, seed] of [
+      [8, 11],
+      [9, 4],
+    ] as const) {
+      const kinds: string[] = [];
+      const board = followHints(generatePuzzle(size, seed), (hint) => kinds.push(hint.kind));
+      expect(board.solved).toBe(true);
+      expect(kinds.some((kind) => kind.startsWith("squeeze"))).toBe(true);
+      expect(kinds).not.toContain("reveal");
+    }
+  });
+
   it("uses an X-wing on each puzzle made to need one", () => {
     for (const [size, seed] of X_WING_PUZZLES) {
       const kinds: string[] = [];

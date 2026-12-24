@@ -6,6 +6,7 @@ import { at, MAX_SIZE, MIN_SIZE, type Position, touches } from "@/game/puzzle";
 import { seededRandom } from "@/game/random";
 import { isSolved } from "@/game/rules";
 import { solve } from "@/game/solver";
+import { CLASSIC_FAMILIES } from "@/game/squeeze";
 
 const answerGrid = (solution: boolean[][]) =>
   solution.map((line) => line.map((star) => (star ? ("star" as const) : ("empty" as const))));
@@ -118,7 +119,9 @@ describe("generatePuzzle", () => {
     expect(wantsXWing(5, 3)).toBe(false);
     expect(wantsXWing(9, 3)).toBe(false);
     for (const [size, seed] of X_WING_PUZZLES) {
-      expect(needsXWing(solveLogically(generatePuzzle(size, seed).regions))).toBe(true);
+      expect(needsXWing(solveLogically(generatePuzzle(size, seed).regions, CLASSIC_FAMILIES))).toBe(
+        true,
+      );
     }
   });
 

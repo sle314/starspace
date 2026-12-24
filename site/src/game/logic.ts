@@ -1,42 +1,60 @@
 import { at, makeGrid, type Position } from "@/game/puzzle";
-import { findSqueeze, type SqueezeKind } from "@/game/squeeze";
+import { findSqueeze, type SqueezeFamily } from "@/game/squeeze";
 
 /** How far reasoning alone gets on a layout: whether it finds every star, the squeezes (see
- * `findSqueeze`) it needed on the way, in order, and the cells it looked at, for budgeting. */
+ * `findSqueeze`) it needed on the way, in order, and its work, for budgeting. */
 export interface LogicalSolve {
   solved: boolean;
-  squeezes: SqueezeKind[];
+  squeezes: SqueezeFamily[];
+  /** The cells the simple deductions looked at. */
   steps: number;
+  /** The unit groups the squeeze search looked at, kept apart so that `steps`, which budgets
+   * the puzzles old links name, stays as it always was. */
+  squeezeSteps: number;
 }
 
 /** Solves `regions` with the deductions hints explain: a star where a row, column or region
  * has one open cell left; a cross where a star would leave a row, column or region with no
  * open cell; a cross beside a region whose star is confined to one row or column; and, only
  * when those stall, a squeeze. It stops when nothing applies. */
-export function solveLogically(regions: number[][]): LogicalSolve {
+export function solveLogically(
+  regions: number[][],
+  families: readonly SqueezeFamily[],
+): LogicalSolve {
   const size = regions.length;
   const open = makeGrid(size, true);
   const stars: Position[] = [];
-  const squeezes: SqueezeKind[] = [];
+  const squeezes: SqueezeFamily[] = [];
   const work = { steps: 0 };
+  const squeezeWork = { steps: 0 };
+  const result = (solved: boolean): LogicalSolve => ({
+    solved,
+    squeezes,
+    steps: work.steps,
+    squeezeSteps: squeezeWork.steps,
+  });
   for (;;) {
-    if (stars.length === size) return { solved: true, squeezes, steps: work.steps };
+    if (stars.length === size) return result(true);
     // Up to four passes over the cells; crossing out blockers adds its own extra looks.
     work.steps += 4 * size * size;
     if (placeSingle(open, regions, stars)) continue;
     if (crossBlockers(open, regions, work)) continue;
     if (crossBesideConfinedRegion(open, regions)) continue;
-    const squeeze = findSqueeze(open, regions);
-    if (!squeeze) return { solved: false, squeezes, steps: work.steps };
+    const squeeze = findSqueeze(open, regions, families, squeezeWork);
+    if (!squeeze) return result(false);
     for (const [row, col] of squeeze.cells) (open[row] as boolean[])[col] = false;
-    squeezes.push(squeeze.kind);
+    squeezes.push(squeeze.family);
   }
 }
 
 /** True when reasoning stalled at a point where only an X-wing (two rows confined to two
  * columns, or two columns to two rows) got it further: no other squeeze applied there. */
 export function needsXWing({ squeezes }: LogicalSolve): boolean {
-  return squeezes.some((kind) => kind === "rows" || kind === "columns");
+  return squeezes.some(
+    ({ units, lines, count }) =>
+      count === 2 &&
+      ((units === "row" && lines === "column") || (units === "column" && lines === "row")),
+  );
 }
 
 /** The ids of a cell's row, column and region: rows are 0…size-1, then columns, then regions. */

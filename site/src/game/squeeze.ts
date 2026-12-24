@@ -1,40 +1,82 @@
 import { at, type Position } from "@/game/puzzle";
 
-/** Which lines two units are confined to: two rows to two columns (an X-wing), two columns to
- * two rows, or two regions to two rows or to two columns. */
-export type SqueezeKind = "rows" | "columns" | "regionsInRows" | "regionsInColumns";
+/** The three ways a grid splits into `size` parts that each hold one star. */
+export type Partition = "row" | "column" | "region";
+
+/** A kind of squeeze: `count` parts of one partition (`units`) whose open cells all lie in
+ * `count` parts of another (`lines`). */
+export interface SqueezeFamily {
+  units: Partition;
+  lines: Partition;
+  count: number;
+}
 
 export interface Squeeze {
-  kind: SqueezeKind;
-  /** The two rows, columns or regions whose stars can only go in `lines`. */
-  units: [number, number];
-  /** The two columns (for `rows`) or rows (for the others) that hold those two stars. */
-  lines: [number, number];
+  family: SqueezeFamily;
+  /** The rows, columns or regions whose stars can only go in `lines`, in order. */
+  units: number[];
+  /** The rows, columns or regions that hold those stars, in order. */
+  lines: number[];
   /** The other open cells in `lines`, which can't hold a star. */
   cells: Position[];
 }
 
-// Region squeezes first: they are the commoner step, so an X-wing is only offered (and a
-// puzzle only counts as needing one) when nothing else does the work.
-const FAMILIES: {
-  kind: SqueezeKind;
-  unit: (cell: Position, regions: number[][]) => number;
-  line: (cell: Position) => number;
-}[] = [
-  { kind: "regionsInRows", unit: (cell, regions) => at(regions, ...cell), line: ([row]) => row },
-  {
-    kind: "regionsInColumns",
-    unit: (cell, regions) => at(regions, ...cell),
-    line: ([, col]) => col,
-  },
-  { kind: "rows", unit: ([row]) => row, line: ([, col]) => col },
-  { kind: "columns", unit: ([, col]) => col, line: ([row]) => row },
+/** Two regions in two rows or columns, and the X-wing (two rows in two columns, or two
+ * columns in two rows): the squeezes hints have always known. Region squeezes come first, as
+ * the commoner step, so an X-wing is only offered (and a puzzle only counts as needing one)
+ * when nothing else does the work. */
+export const CLASSIC_FAMILIES: readonly SqueezeFamily[] = [
+  { units: "region", lines: "row", count: 2 },
+  { units: "region", lines: "column", count: 2 },
+  { units: "row", lines: "column", count: 2 },
+  { units: "column", lines: "row", count: 2 },
 ];
 
-/** The first squeeze that rules out an open cell, or null. `open` marks where a star could
- * still go. Two units that each need a star, with every open cell of both in the same two
- * lines, use up those lines' two stars, so nothing else in the two lines can have one. */
-export function findSqueeze(open: boolean[][], regions: number[][]): Squeeze | null {
+const PAIRS: readonly Pick<SqueezeFamily, "units" | "lines">[] = [
+  { units: "region", lines: "row" },
+  { units: "region", lines: "column" },
+  { units: "row", lines: "column" },
+  { units: "column", lines: "row" },
+  { units: "row", lines: "region" },
+  { units: "column", lines: "region" },
+];
+
+/** Every squeeze hints teach, after the classic ones so those keep coming first: rows or
+ * columns confined to two regions, then every pairing with three units, then with four. */
+export const ALL_FAMILIES: readonly SqueezeFamily[] = [
+  ...CLASSIC_FAMILIES,
+  { units: "row", lines: "region", count: 2 },
+  { units: "column", lines: "region", count: 2 },
+  ...PAIRS.map((pair) => ({ ...pair, count: 3 })),
+  ...PAIRS.map((pair) => ({ ...pair, count: 4 })),
+];
+
+/** Whether a squeeze is one of the classic kinds. */
+export function isClassic(family: SqueezeFamily): boolean {
+  return CLASSIC_FAMILIES.some(
+    (classic) =>
+      classic.units === family.units &&
+      classic.lines === family.lines &&
+      classic.count === family.count,
+  );
+}
+
+function partOf(partition: Partition, [row, col]: Position, regions: number[][]): number {
+  if (partition === "row") return row;
+  if (partition === "column") return col;
+  return at(regions, row, col);
+}
+
+/** The first squeeze of `families`, tried in order, that rules out an open cell, or null.
+ * `open` marks where a star could still go. `count` units that each need a star, with every
+ * open cell of them in the same `count` lines, use up those lines' stars, so nothing else in
+ * the lines can have one. `work.steps` grows by the unit groups looked at, for budgeting. */
+export function findSqueeze(
+  open: boolean[][],
+  regions: number[][],
+  families: readonly SqueezeFamily[],
+  work: { steps: number } = { steps: 0 },
+): Squeeze | null {
   const size = open.length;
   const openCells: Position[] = [];
   open.forEach((line, row) => {
@@ -42,28 +84,58 @@ export function findSqueeze(open: boolean[][], regions: number[][]): Squeeze | n
       if (isOpen) openCells.push([row, col]);
     });
   });
-  for (const { kind, unit, line } of FAMILIES) {
+  for (const family of families) {
+    const unitOf = (cell: Position) => partOf(family.units, cell, regions);
+    const lineOf = (cell: Position) => partOf(family.lines, cell, regions);
     // Bit `l` of a unit's mask is set when the unit has an open cell in line `l`.
     const masks = Array<number>(size).fill(0);
     for (const cell of openCells) {
-      const index = unit(cell, regions);
-      masks[index] = (masks[index] as number) | (1 << line(cell));
+      const index = unitOf(cell);
+      masks[index] = (masks[index] as number) | (1 << lineOf(cell));
     }
-    for (let a = 0; a < size; a++) {
-      for (let b = a + 1; b < size; b++) {
-        const maskA = masks[a] as number;
-        const maskB = masks[b] as number;
-        const both = maskA | maskB;
-        if (maskA === 0 || maskB === 0 || bitCount(both) !== 2) continue;
-        const cells = openCells.filter((cell) => {
-          const owner = unit(cell, regions);
-          return owner !== a && owner !== b && (both & (1 << line(cell))) !== 0;
-        });
-        if (cells.length > 0) return { kind, units: [a, b], lines: linesOf(both), cells };
-      }
-    }
+    const candidates = masks.flatMap((mask, unit) =>
+      mask !== 0 && bitCount(mask) <= family.count ? [unit] : [],
+    );
+    const found = firstGroup(candidates, masks, family.count, work, (units, lines) => {
+      const cells = openCells.filter(
+        (cell) => !units.includes(unitOf(cell)) && (lines & (1 << lineOf(cell))) !== 0,
+      );
+      return cells.length > 0 ? cells : null;
+    });
+    if (found) return { family, ...found };
   }
   return null;
+}
+
+/** The first group of `count` candidate units, in order, whose masks together cover exactly
+ * `count` lines and for which `ruledOut` finds cells. */
+function firstGroup(
+  candidates: number[],
+  masks: number[],
+  count: number,
+  work: { steps: number },
+  ruledOut: (units: number[], lines: number) => Position[] | null,
+): Omit<Squeeze, "family"> | null {
+  const group: number[] = [];
+  const search = (from: number, covered: number): Omit<Squeeze, "family"> | null => {
+    work.steps++;
+    if (group.length === count) {
+      if (bitCount(covered) !== count) return null;
+      const cells = ruledOut(group, covered);
+      return cells ? { units: [...group], lines: linesOf(covered), cells } : null;
+    }
+    for (let index = from; index < candidates.length; index++) {
+      const unit = candidates[index] as number;
+      const next = covered | (masks[unit] as number);
+      if (bitCount(next) > count) continue;
+      group.push(unit);
+      const found = search(index + 1, next);
+      group.pop();
+      if (found) return found;
+    }
+    return null;
+  };
+  return search(0, 0);
 }
 
 function bitCount(mask: number): number {
@@ -72,8 +144,8 @@ function bitCount(mask: number): number {
   return count;
 }
 
-function linesOf(mask: number): [number, number] {
-  const first = Math.clz32(mask & -mask) ^ 31;
-  const second = 31 - Math.clz32(mask);
-  return [first, second];
+function linesOf(mask: number): number[] {
+  const lines: number[] = [];
+  for (let line = 0; mask >> line; line++) if (mask & (1 << line)) lines.push(line);
+  return lines;
 }

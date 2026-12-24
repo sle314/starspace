@@ -28,7 +28,9 @@ with no account and nothing to install.
   would leave a row, column or region nowhere for its own; a region confined to one row or
   column; and, once those run out, a squeeze: two rows whose stars can only go in the same
   two columns (an X-wing), two columns confined to two rows, or two regions confined to two
-  rows or columns. Two regions a hint names are both highlighted.
+  rows or columns; then rows or columns confined to two regions, and the same squeezes with
+  three or four lines ("rows 2, 4, and 5 can only have their stars in columns 1, 3, and 6").
+  Every region a hint names is highlighted.
 - A timer starts with the first mark on a board and counts only while the page is in front
   (not while its tab is hidden or the window is in the background). Start over sets it back
   to zero, and Undo of a Start over gives the time back; solving stops it, and the solved board shows the time and moves it took. A

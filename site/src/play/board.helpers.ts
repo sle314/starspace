@@ -1,8 +1,8 @@
 import { type Board, crossCells, restart, tapCell, undo } from "@/game/board";
-import type { Hint, HintKind } from "@/game/hints";
+import type { Hint, HintKind, HintValue } from "@/game/hints";
 import { at, type Position, type Puzzle } from "@/game/puzzle";
 import type { CellState } from "@/game/rules";
-import type { Translate } from "@/i18n";
+import { locale, type Translate } from "@/i18n";
 import { formatElapsed } from "@/play/stopwatch.helpers";
 
 /** Which sides of a cell border another region (or the grid's edge), drawn thicker. */
@@ -122,6 +122,29 @@ export function isDragClick(dragEnd: number | null, now: number): boolean {
   return dragEnd !== null && now - dragEnd < DRAG_CLICK_MS;
 }
 
+const LIST = new Intl.ListFormat(locale, { type: "conjunction" });
+
+/** A hint's values as its message reads them, a list of numbers in words ("2, 4, and 5"). */
+export function hintMessageValues(
+  values: Record<string, HintValue>,
+): Record<string, string | number> {
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [
+      key,
+      typeof value === "number" ? value : LIST.format(value.map(String)),
+    ]),
+  );
+}
+
+/** The regions, counted from 1, that a hint's message names, which the board highlights. */
+export function namedRegions(values: Record<string, HintValue>): number[] {
+  return (["region", "blockedRegion", "otherRegion", "regions"] as const).flatMap((key) => {
+    const value = values[key];
+    if (value === undefined) return [];
+    return typeof value === "number" ? [value] : [...value];
+  });
+}
+
 export function cellEdges(regions: number[][], row: number, col: number): Edges {
   const region = at(regions, row, col);
   const differs = (r: number, c: number) => regions[r]?.[c] !== region;
@@ -149,8 +172,7 @@ export function boardView(
   elapsed: number,
   t: BoardText,
 ) {
-  const values = hint?.values ?? {};
-  const namedRegions = [values.region ?? values.blockedRegion, values.otherRegion];
+  const highlighted = namedRegions(hint?.values ?? {});
   const cells: CellView[] = puzzle.regions.flatMap((line, row) =>
     line.map((region, col) => {
       const key = cellKey([row, col]);
@@ -168,7 +190,7 @@ export function boardView(
         state,
         conflict,
         hinted,
-        inNamedRegion: namedRegions.includes(region + 1),
+        inNamedRegion: highlighted.includes(region + 1),
         tabIndex: focused[0] === row && focused[1] === col ? 0 : -1,
         label: t(hinted ? "cellHinted" : "cell", {
           row: row + 1,
@@ -188,6 +210,6 @@ export function boardView(
     time,
     solvedStats: t("solvedStats", { time, count: board.moves }),
     solvedAnnouncement: board.solved ? t("solvedIn", { time, count: board.moves }) : "",
-    hintText: hint ? t(`hints.${hint.kind}`, hint.values) : null,
+    hintText: hint ? t(`hints.${hint.kind}`, hintMessageValues(hint.values)) : null,
   };
 }

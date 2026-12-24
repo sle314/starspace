@@ -1,6 +1,6 @@
 import { at, type Position, touches } from "@/game/puzzle";
 import { type CellState, starsOf } from "@/game/rules";
-import { findSqueeze, type SqueezeKind } from "@/game/squeeze";
+import { ALL_FAMILIES, findSqueeze, isClassic, type Partition, type Squeeze } from "@/game/squeeze";
 
 /** Why a hint follows; each kind has a message under `board.hints` in messages/en.json. */
 export type HintKind =
@@ -21,15 +21,25 @@ export type HintKind =
   | "xWingColumns"
   | "regionsInRows"
   | "regionsInColumns"
+  | "squeezeRowsInColumns"
+  | "squeezeColumnsInRows"
+  | "squeezeRegionsInRows"
+  | "squeezeRegionsInColumns"
+  | "squeezeRowsInRegions"
+  | "squeezeColumnsInRegions"
   | "reveal";
+
+/** A number a message names, or a list of them (several rows, say). */
+export type HintValue = number | readonly number[];
 
 export interface Hint {
   row: number;
   col: number;
   action: "star" | "cross";
   kind: HintKind;
-  /** Rows, columns and regions the message names, counted from 1 as players count them. */
-  values: Record<string, number>;
+  /** Rows, columns and regions the message names, counted from 1 as players count them.
+   * `regions`, when there, lists every region the message names. */
+  values: Record<string, HintValue>;
 }
 
 interface Placed {
@@ -72,7 +82,7 @@ function hint(
   [row, col]: Position,
   action: Hint["action"],
   kind: HintKind,
-  values: Record<string, number> = {},
+  values: Record<string, HintValue> = {},
 ): Hint {
   return { row, col, action, kind, values: { row: row + 1, col: col + 1, ...values } };
 }
@@ -239,32 +249,59 @@ function regionInOneLine(grid: CellState[][], regions: number[][], placed: Place
   return null;
 }
 
-const SQUEEZE_KINDS: Record<SqueezeKind, HintKind> = {
-  rows: "xWingRows",
-  columns: "xWingColumns",
-  regionsInRows: "regionsInRows",
-  regionsInColumns: "regionsInColumns",
+const CLASSIC_KINDS: Record<string, HintKind> = {
+  "row column": "xWingRows",
+  "column row": "xWingColumns",
+  "region row": "regionsInRows",
+  "region column": "regionsInColumns",
 };
 
-/** Two rows, columns or regions whose stars can only go in the same two lines, which leaves
- * no star for the lines' other cells. Named as the message counts them: from 1, in order. */
+const LIST_KINDS: Record<string, HintKind> = {
+  "row column": "squeezeRowsInColumns",
+  "column row": "squeezeColumnsInRows",
+  "region row": "squeezeRegionsInRows",
+  "region column": "squeezeRegionsInColumns",
+  "row region": "squeezeRowsInRegions",
+  "column region": "squeezeColumnsInRegions",
+};
+
+/** Rows, columns or regions whose stars can only go in as many other lines, which leaves no
+ * star for the lines' other cells. Named as the message counts them: from 1, in order. */
 function squeeze(grid: CellState[][], regions: number[][], placed: Placed): Hint | null {
   const openGrid = grid.map((line, row) =>
     line.map((_, col) => open(grid, regions, placed, [row, col])),
   );
-  const found = findSqueeze(openGrid, regions);
+  const found = findSqueeze(openGrid, regions, ALL_FAMILIES);
   const [cell] = found?.cells ?? [];
   if (!found || !cell) return null;
-  const [unitA, unitB] = found.units;
-  const [lineA, lineB] = found.lines;
-  const units: Record<string, number> = found.kind.startsWith("regions")
-    ? { region: unitA + 1, otherRegion: unitB + 1 }
-    : { unitA: unitA + 1, unitB: unitB + 1 };
-  return hint(cell, "cross", SQUEEZE_KINDS[found.kind], {
-    ...units,
-    lineA: lineA + 1,
-    lineB: lineB + 1,
-  });
+  const classic = isClassic(found.family);
+  const kind = (classic ? CLASSIC_KINDS : LIST_KINDS)[
+    `${found.family.units} ${found.family.lines}`
+  ];
+  if (!kind) return null;
+  return hint(cell, "cross", kind, classic ? classicValues(found) : listValues(found));
+}
+
+function classicValues({ family, units, lines }: Squeeze): Record<string, number> {
+  const [unitA, unitB] = units.map((unit) => unit + 1) as [number, number];
+  const [lineA, lineB] = lines.map((line) => line + 1) as [number, number];
+  const named: Record<string, number> =
+    family.units === "region" ? { region: unitA, otherRegion: unitB } : { unitA, unitB };
+  return { ...named, lineA, lineB };
+}
+
+/** The units and lines as lists; whichever of them are regions are also `regions`, which the
+ * board highlights. */
+function listValues({ family, units, lines }: Squeeze): Record<string, HintValue> {
+  const fromOne = (parts: number[]) => parts.map((part) => part + 1);
+  const regionsOf = (partition: Partition, parts: number[]): Record<string, HintValue> =>
+    partition === "region" ? { regions: fromOne(parts) } : {};
+  return {
+    units: fromOne(units),
+    lines: fromOne(lines),
+    ...regionsOf(family.units, units),
+    ...regionsOf(family.lines, lines),
+  };
 }
 
 function revealStar(grid: CellState[][], solution: boolean[][]): Hint | null {

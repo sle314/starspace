@@ -14,7 +14,9 @@ import {
   extendPath,
   focusTarget,
   gridCorner,
+  hintMessageValues,
   isDragClick,
+  namedRegions,
 } from "@/play/board.helpers";
 import messages from "../../messages/en.json";
 
@@ -219,6 +221,22 @@ describe("boardView", () => {
     );
   });
 
+  it("names several lines as a list, and highlights every region a squeeze names", () => {
+    const hint = {
+      row: 2,
+      col: 1,
+      action: "cross",
+      kind: "squeezeRowsInRegions",
+      values: { row: 3, col: 2, units: [1, 2, 4], lines: [1, 3, 5], regions: [1, 3, 5] },
+    } as const;
+    const view = boardView(puzzle, newBoard(5), hint, [0, 0], 0, t);
+    const named = new Set(view.cells.filter((cell) => cell.inNamedRegion).map((c) => c.region));
+    expect(named).toEqual(new Set([0, 2, 4]));
+    expect(view.hintText).toBe(
+      "Rows 1, 2, and 4 can only have their stars in the highlighted regions (regions 1, 3, and 5), so no other cell in those regions can hold a star. Cross out row 3, column 2.",
+    );
+  });
+
   it("words the time and moves a solved board took", () => {
     let board = newBoard(5);
     for (const [row, col] of SMALL_STARS) {
@@ -250,8 +268,33 @@ describe("boardView", () => {
       "xWingColumns",
       "regionsInRows",
       "regionsInColumns",
+      "squeezeRowsInColumns",
+      "squeezeColumnsInRows",
+      "squeezeRegionsInRows",
+      "squeezeRegionsInColumns",
+      "squeezeRowsInRegions",
+      "squeezeColumnsInRegions",
       "reveal",
     ];
     expect(Object.keys(messages.board.hints).sort()).toEqual([...kinds].sort());
+  });
+});
+
+describe("hintMessageValues", () => {
+  it("words a list of numbers and leaves single numbers as they are", () => {
+    expect(hintMessageValues({ row: 2, units: [1, 4], lines: [2, 3, 6] })).toEqual({
+      row: 2,
+      units: "1 and 4",
+      lines: "2, 3, and 6",
+    });
+  });
+});
+
+describe("namedRegions", () => {
+  it("collects every region a hint names, alone or in a list", () => {
+    expect(namedRegions({ row: 1, col: 1, blockedRegion: 3 })).toEqual([3]);
+    expect(namedRegions({ region: 2, otherRegion: 4, lineA: 1, lineB: 2 })).toEqual([2, 4]);
+    expect(namedRegions({ units: [1, 2], lines: [5, 6], regions: [5, 6] })).toEqual([5, 6]);
+    expect(namedRegions({ row: 1, col: 1 })).toEqual([]);
   });
 });

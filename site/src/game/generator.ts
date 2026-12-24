@@ -2,6 +2,7 @@ import { needsXWing, solveLogically } from "@/game/logic";
 import { at, inGrid, makeGrid, type Position, type Puzzle } from "@/game/puzzle";
 import { type Random, seededRandom, shuffle } from "@/game/random";
 import { solutionGrid, solve } from "@/game/solver";
+import { CLASSIC_FAMILIES } from "@/game/squeeze";
 
 const SIDES = [
   [-1, 0],
@@ -366,7 +367,9 @@ export function generatePuzzle(size: number, seed: number): Puzzle {
         const puzzle = { size, seed, regions: relabel(regions, random), solution: answer };
         if (!pickyAboutXWing) return puzzle;
         // Read as hints will see it: the order squeezes are tried in depends on region labels.
-        const reasoning = solveLogically(puzzle.regions);
+        // Only the classic squeezes: with more, a layout that stalled could now count as
+        // needing an X-wing and be kept, and the puzzle an old link names would change.
+        const reasoning = solveLogically(puzzle.regions, CLASSIC_FAMILIES);
         xWingBudget -= reasoning.steps;
         // One that stalls even after its X-wing would leave hints to reveal a star.
         if (reasoning.solved && needsXWing(reasoning)) return puzzle;

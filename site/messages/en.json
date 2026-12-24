@@ -72,6 +72,12 @@
       "xWingColumns": "Columns {unitA} and {unitB} can only have their stars in rows {lineA} and {lineB}, so no other cell in those rows can hold a star. Cross out row {row}, column {col}.",
       "regionsInRows": "The highlighted regions (regions {region} and {otherRegion}) can only have their stars in rows {lineA} and {lineB}, so no other cell in those rows can hold a star. Cross out row {row}, column {col}.",
       "regionsInColumns": "The highlighted regions (regions {region} and {otherRegion}) can only have their stars in columns {lineA} and {lineB}, so no other cell in those columns can hold a star. Cross out row {row}, column {col}.",
+      "squeezeRowsInColumns": "Rows {units} can only have their stars in columns {lines}, so no other cell in those columns can hold a star. Cross out row {row}, column {col}.",
+      "squeezeColumnsInRows": "Columns {units} can only have their stars in rows {lines}, so no other cell in those rows can hold a star. Cross out row {row}, column {col}.",
+      "squeezeRegionsInRows": "The highlighted regions (regions {units}) can only have their stars in rows {lines}, so no other cell in those rows can hold a star. Cross out row {row}, column {col}.",
+      "squeezeRegionsInColumns": "The highlighted regions (regions {units}) can only have their stars in columns {lines}, so no other cell in those columns can hold a star. Cross out row {row}, column {col}.",
+      "squeezeRowsInRegions": "Rows {units} can only have their stars in the highlighted regions (regions {lines}), so no other cell in those regions can hold a star. Cross out row {row}, column {col}.",
+      "squeezeColumnsInRegions": "Columns {units} can only have their stars in the highlighted regions (regions {lines}), so no other cell in those regions can hold a star. Cross out row {row}, column {col}.",
       "reveal": "Try a star in row {row}, column {col}: it's part of the solution."
     }
   }

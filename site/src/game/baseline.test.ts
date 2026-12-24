@@ -7,6 +7,7 @@ import { getHint } from "@/game/hints";
 import type { Puzzle } from "@/game/puzzle";
 import { solutionGrid } from "@/game/solver";
 import { messages } from "@/i18n/messages";
+import { hintMessageValues } from "@/play/board.helpers";
 
 // Recorded before difficulty levels changed the engine: a puzzle link someone already shared
 // must keep opening the same puzzle, and hints must keep explaining it the same way.
@@ -28,7 +29,7 @@ function hintsPlayed(puzzle: Pick<Puzzle, "size" | "regions" | "solution">): str
   for (let step = 0; step < 600 && !board.solved; step++) {
     const hint = getHint(board.grid, puzzle.solution, puzzle.regions);
     if (!hint) break;
-    const message = t(`board.hints.${hint.kind}`, hint.values);
+    const message = t(`board.hints.${hint.kind}`, hintMessageValues(hint.values));
     seen.push(
       `${hint.kind} ${hint.action} r${hint.row + 1}c${hint.col + 1} ${JSON.stringify(hint.values)} ${message}`,
     );
@@ -40,10 +41,11 @@ function hintsPlayed(puzzle: Pick<Puzzle, "size" | "regions" | "solution">): str
   return seen;
 }
 
-/** The hints before reasoning first runs out and a star is revealed: what a later engine may
- * extend past, but never change. */
+/** The hints before reasoning first runs out (a star is revealed) or, since levels came, a
+ * squeeze of three or more lines, or into regions, is needed: what the engine may extend past,
+ * but never change. */
 function beforeReasoningRunsOut(played: string[]): string[] {
-  const end = played.findIndex((line) => line.startsWith("reveal "));
+  const end = played.findIndex((line) => /^(reveal|squeeze[A-Z]\w*) /.test(line));
   return end === -1 ? played : played.slice(0, end);
 }
 
@@ -102,7 +104,7 @@ describe("hints given before difficulty levels", () => {
   for (const [size, seed] of STALLING) {
     it(`stay the same on the ${size} × ${size} puzzle of seed ${seed}, which reveals a star`, () => {
       const played = hintsPlayed(generatePuzzle(size, seed));
-      expect(played.some((line) => line.startsWith("reveal "))).toBe(true);
+      expect(beforeReasoningRunsOut(played).length).toBeLessThan(played.length);
       expect(beforeReasoningRunsOut(played)).toMatchSnapshot();
     }, 60_000);
   }
