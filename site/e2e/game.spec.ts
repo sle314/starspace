@@ -1,9 +1,10 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
 import { generatePuzzle } from "../src/game/generator";
 import type { Puzzle } from "../src/game/puzzle";
 import { titleLevel } from "../src/play/board.helpers";
 import { requestedPuzzle } from "../src/play/game.helpers";
+import { expect, test } from "./csp";
 
 const cell = (page: Page, row: number, col: number) =>
   page.getByRole("button", { name: new RegExp(`^Row ${row}, column ${col}, `) });
@@ -575,7 +576,7 @@ test("a level can be chosen in the menu, and is kept for the next visit", async 
   await expect(level("Easy")).toBeChecked();
 });
 
-test("the theme can be switched to dark", async ({ page }) => {
+test("the theme can be switched to dark", { tag: "@cross-browser" }, async ({ page }) => {
   await page.goto("/");
   const themeButton = page.getByRole("button", { name: /Change theme/ });
   await themeButton.click(); // system → light
@@ -587,4 +588,10 @@ test("an unknown address shows the not-found page", async ({ page }) => {
   const response = await page.goto("/no-such-page");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: messages.notFound.title })).toBeVisible();
+});
+
+test("every page sends a content security policy", async ({ page }) => {
+  const response = await page.goto("/");
+  expect(response?.headers()["content-security-policy"]).toContain("object-src 'none'");
+  expect(response?.headers()["permissions-policy"]).toContain("camera=()");
 });

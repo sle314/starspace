@@ -55,6 +55,9 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
   it that way (no `Math.random`, no clock-based limits), the e2e tests depend on it.
 - There is no backend or outside service. If one is ever added, it goes through one small
   client module (timeouts, errors turned into typed results); tests never call it for real.
+- The content security policy in `site/next.config.ts` lets the browser load only from this
+  site: an outside host it must reach (images, a browser-side fetch) goes into the matching
+  directive. Every e2e test fails on a violation (`site/e2e/csp.ts`; import `test` from there).
 - Ask before adding a dependency.
 
 ## Site components
