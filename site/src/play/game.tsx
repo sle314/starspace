@@ -23,11 +23,13 @@ export function Game() {
       ) : (
         <Menu
           size={game.size}
+          level={game.level}
           shrinkDisabled={game.shrinkDisabled}
           growDisabled={game.growDisabled}
           generating={game.generating}
           failed={game.failed}
           returned={game.returnedToMenu}
+          onChooseLevel={game.chooseLevel}
           onShrink={game.shrink}
           onGrow={game.grow}
           onStart={game.start}

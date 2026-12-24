@@ -38,14 +38,22 @@ with no account and nothing to install.
 - On a keyboard, the arrow keys (and Home and End) move between cells; Enter or Space taps one.
 - Grids from 4×4 to 16×16. Bigger grids are harder and take longer to make; Cancel stops
   the making and returns to the menu.
-- Each puzzle is made from a seed, which the address keeps (`?size=8&seed=…`), so a reload
-  or a shared link gives the same puzzle; the browser's Back and Forward buttons bring back
-  the puzzle, or the menu, that the address names.
-- From 6×6 to 8×8, one seed in three looks for a puzzle that reasoning solves with an
-  X-wing (where no other step does the work), so hints never have to reveal a star. Only
-  about one puzzle in two hundred does, so the search has its own budget, about a second at
-  most, and keeps its first puzzle when it finds none: about two in three such seeds get
-  one at 6×6, three in eight at 8×8. Bigger grids leave it to chance.
+- Three levels, chosen in the menu, Medium at first: a level is the hardest step a puzzle
+  needs, among the steps hints explain, so a hint never has to reveal a star on it. Easy
+  needs no squeeze; Medium needs a two-unit squeeze (two regions in two lines, or an
+  X-wing); Hard needs a squeeze of three or four lines, or of rows or columns into regions.
+  Easy is made from 4×4 to 8×8, Medium from 5×5 to 9×9, Hard from 5×5 to 11×11: where a
+  phone finds such a puzzle for 95% of seeds in about two seconds. A size that doesn't offer
+  the chosen level makes the nearest one it does (Easy at 4×4, Hard at 10×10 and 11×11), and
+  from 12×12 up there are no levels; a line under the levels says which and why. The choice is remembered for the next visit; the board's
+  title shows the level.
+- Each puzzle is made from a seed, which the address keeps with the size and level
+  (`?size=8&level=hard&seed=…`), so a reload or a shared link gives the same puzzle; the
+  browser's Back and Forward buttons bring back the puzzle, or the menu, that the address
+  names. A link opened doesn't change the player's own level, which New puzzle then uses.
+- A link from before levels (`?size=8&seed=…`, no level) still opens the very puzzle it
+  always did, made the old way: from 6×6 to 8×8, one seed in three looked for a puzzle that
+  needs an X-wing, settling for its first puzzle after about a second.
 
 ## Intent
 

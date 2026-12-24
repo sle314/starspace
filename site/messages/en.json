@@ -17,6 +17,11 @@
   "menu": {
     "title": "Starspace",
     "tagline": "One star in every row, column and colour. No two stars touch.",
+    "level": "Level",
+    "levelName": "{level, select, easy {Easy} medium {Medium} hard {Hard} other {{level}}}",
+    "noLevels": "Grids this big come in one kind, with no levels.",
+    "levelAbove": "{choice, select, easy {Easy} medium {Medium} hard {Hard} other {{choice}}} goes up to {limit} × {limit}, so this is {shown, select, easy {Easy} medium {Medium} hard {Hard} other {{shown}}}.",
+    "levelBelow": "{choice, select, easy {Easy} medium {Medium} hard {Hard} other {{choice}}} starts at {limit} × {limit}, so this is {shown, select, easy {Easy} medium {Medium} hard {Hard} other {{shown}}}.",
     "size": "Grid size",
     "sizeValue": "{size} × {size}",
     "smaller": "Smaller grid",
@@ -32,6 +37,7 @@
   },
   "board": {
     "title": "{size} × {size}",
+    "titleLevel": "{size} × {size} · {level, select, easy {Easy} medium {Medium} hard {Hard} other {{level}}}",
     "moves": "{count, plural, =0 {No moves yet} one {# move} other {# moves}}",
     "back": "Back to the menu",
     "hint": "Hint",

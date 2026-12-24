@@ -237,6 +237,19 @@ describe("boardView", () => {
     );
   });
 
+  it("titles the board with its size, and its level when it was made for one", () => {
+    expect(boardView(puzzle, newBoard(5), null, [0, 0], 0, t).title).toBe("5 × 5");
+    const hard = { ...puzzle, level: "hard" } as const;
+    expect(boardView(hard, newBoard(5), null, [0, 0], 0, t).title).toBe("5 × 5 · Hard");
+  });
+
+  it("titles a board with the grade its puzzle settled for, not the level asked for", () => {
+    const settled = { ...puzzle, level: "hard", grade: "medium" } as const;
+    expect(boardView(settled, newBoard(5), null, [0, 0], 0, t).title).toBe("5 × 5 · Medium");
+    const beyond = { ...puzzle, level: "hard", grade: "beyond" } as const;
+    expect(boardView(beyond, newBoard(5), null, [0, 0], 0, t).title).toBe("5 × 5");
+  });
+
   it("words the time and moves a solved board took", () => {
     let board = newBoard(5);
     for (const [row, col] of SMALL_STARS) {

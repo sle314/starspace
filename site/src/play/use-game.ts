@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { effectiveLevel } from "@/game/levels";
 import type { Level } from "@/game/logic";
 import { MAX_SIZE, MIN_SIZE, type Puzzle } from "@/game/puzzle";
 import {
@@ -9,12 +10,15 @@ import {
   requestedPuzzle,
   workerCount,
 } from "@/play/game.helpers";
+import { chosenLevel, DEFAULT_LEVEL, storeLevel } from "@/play/level";
 import { CANCELLED, generateInWorkers, type PuzzleJob, randomSeed } from "@/play/puzzle-workers";
 
 type Status = "idle" | "generating" | "failed";
 
 export function useGame() {
   const [size, setSize] = useState(DEFAULT_SIZE);
+  // The player's own choice, kept as it is when a size moves it to another level.
+  const [level, setLevel] = useState<Level>(DEFAULT_LEVEL);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [returnedToMenu, setReturnedToMenu] = useState(false);
@@ -81,6 +85,8 @@ export function useGame() {
     const requested = requestedPuzzle(window.location.search);
     if (requested) open(requested);
   });
+  // Read after the first render, so the page prerendered with the default still matches.
+  useEffect(() => setLevel(chosenLevel()), []);
   useEffect(() => {
     openRequested();
     return () => job.current?.cancel();
@@ -98,8 +104,17 @@ export function useGame() {
     growDisabled: generating || size >= MAX_SIZE,
     shrink: () => setSize((current) => clampSize(current - 1)),
     grow: () => setSize((current) => clampSize(current + 1)),
-    start: () => void load(size, null, null),
-    newPuzzle: () => void load(puzzle?.size ?? size, null, null),
+    level,
+    chooseLevel: (choice: Level) => {
+      setLevel(choice);
+      storeLevel(choice);
+    },
+    start: () => void load(size, null, effectiveLevel(size, level)),
+    // The menu's level, also on a board a link opened: that was someone else's pick.
+    newPuzzle: () => {
+      const nextSize = puzzle?.size ?? size;
+      void load(nextSize, null, effectiveLevel(nextSize, level));
+    },
     open,
     back: leave,
     cancel: leave,

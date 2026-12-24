@@ -42,6 +42,7 @@ export function Board({
   const t = useTranslations("board");
   const {
     size,
+    title,
     cells,
     solved,
     moves,
@@ -67,7 +68,7 @@ export function Board({
           <ArrowLeft />
         </Button>
         <BoardHeading>
-          <BoardTitle>{t("title", { size })}</BoardTitle>
+          <BoardTitle>{title}</BoardTitle>
           <BoardStats>
             <BoardMoves>{t("moves", { count: moves })}</BoardMoves>
             <BoardTime label={t("time")}>{time}</BoardTime>

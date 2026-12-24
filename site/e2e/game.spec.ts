@@ -1,19 +1,26 @@
 import { expect, type Page, test } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
 import { generatePuzzle } from "../src/game/generator";
+import type { Puzzle } from "../src/game/puzzle";
+import { titleLevel } from "../src/play/board.helpers";
 import { requestedPuzzle } from "../src/play/game.helpers";
 
 const cell = (page: Page, row: number, col: number) =>
   page.getByRole("button", { name: new RegExp(`^Row ${row}, column ${col}, `) });
+
+/** The board's heading: a puzzle that settled near its level is titled with the grade it got. */
+function boardTitle(puzzle: Puzzle): string {
+  const grid = `${puzzle.size} × ${puzzle.size}`;
+  const level = titleLevel(puzzle);
+  return level ? `${grid} · ${level[0]?.toUpperCase()}${level.slice(1)}` : grid;
+}
 
 /** Checks that the board shows the puzzle the address names, cell by cell. */
 async function expectBoardOfAddress(page: Page) {
   const named = requestedPuzzle(new URL(page.url()).search);
   if (!named) throw new Error("address_names_no_puzzle");
   const puzzle = generatePuzzle(named.size, named.seed, named.level);
-  await expect(
-    page.getByRole("heading", { name: `${puzzle.size} × ${puzzle.size}` }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: boardTitle(puzzle), exact: true })).toBeVisible();
   for (const [row, line] of puzzle.regions.entries()) {
     for (const [col, region] of line.entries()) {
       await expect(cell(page, row + 1, col + 1)).toHaveAccessibleName(
@@ -32,8 +39,9 @@ test("a new puzzle can be made, and a cell cycles through cross, star and clear"
   await expect(page.getByText("6 × 6")).toBeVisible();
   await page.getByRole("button", { name: messages.menu.start }).click();
 
-  await expect(page.getByRole("heading", { name: "6 × 6" })).toBeVisible();
-  await expect(page).toHaveURL(/\?size=6&seed=\d+$/);
+  // Medium is the level until the player picks another.
+  await expect(page).toHaveURL(/\?size=6&level=medium&seed=\d+$/);
+  await expectBoardOfAddress(page);
   await expect(page.getByRole("button", { name: /^Row \d+, column \d+, / })).toHaveCount(36);
 
   const first = cell(page, 1, 1);
@@ -90,6 +98,8 @@ test("a seeded puzzle can be solved, and survives a reload", async ({ page }) =>
   await expect(page.getByText(messages.board.solved, { exact: true })).toHaveCount(0);
   await expect(page.getByText("No moves yet")).toBeVisible();
   await expect(page).not.toHaveURL(/seed=2024$/);
+  // A board from a link made before levels gets the menu's level for the next puzzle.
+  await expect(page).toHaveURL(/\?size=6&level=medium&seed=\d+$/);
 });
 
 test("a board can be played from the keyboard, with undo and start over", async ({ page }) => {
@@ -466,7 +476,7 @@ test("Back and Forward follow the address between boards and the menu", async ({
   await expect(page.getByRole("heading", { name: messages.menu.title })).toBeVisible();
   // A new puzzle takes over the menu's history entry; Back then returns to the 2024 board.
   await page.getByRole("button", { name: messages.menu.start }).click();
-  await expect(page).toHaveURL(/\?size=6&seed=\d+$/);
+  await expect(page).toHaveURL(/\?size=6&level=medium&seed=\d+$/);
   await expect(page).not.toHaveURL(/seed=2024$/);
   await expectBoardOfAddress(page);
   await page.goBack();
@@ -485,6 +495,84 @@ test("a link with a level opens the puzzle made for it, and an old link the same
   await page.goto("/?size=6&seed=2024");
   await expect(page).toHaveURL(/\?size=6&seed=2024$/);
   await expectBoardOfAddress(page);
+});
+
+test("a level can be chosen in the menu, and is kept for the next visit", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  const level = (name: string) => page.getByRole("radio", { name });
+  const levels = page.getByRole("group", { name: messages.menu.level });
+  // A radio clicked before the page hydrates checks itself but tells the game nothing.
+  await expect(levels).toHaveAttribute("data-hydrated");
+  await expect(level("Medium")).toBeChecked();
+  await level("Hard").check();
+  await expect(level("Hard")).toBeChecked();
+  await page.getByRole("button", { name: messages.menu.larger }).click();
+  await page.getByRole("button", { name: messages.menu.start }).click();
+  await expect(page).toHaveURL(/\?size=6&level=hard&seed=\d+$/);
+  await expectBoardOfAddress(page);
+  const address = page.url();
+  await page.reload();
+  await expect(page).toHaveURL(address);
+  await expectBoardOfAddress(page);
+
+  // Arrow keys move between the levels, as in any radio group.
+  await page.getByRole("button", { name: messages.board.back }).click();
+  await level("Hard").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(level("Medium")).toBeChecked();
+  await expect(level("Medium")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(level("Easy")).toBeChecked();
+
+  // A new visit remembers the choice.
+  const later = await context.newPage();
+  await later.goto("/");
+  await expect(later.getByRole("radio", { name: "Easy" })).toBeChecked();
+  await later.close();
+
+  // At 4 × 4 only Easy is made, whatever was chosen; the choice comes back at 6 × 6.
+  await level("Hard").check();
+  await page.getByRole("button", { name: messages.menu.smaller }).click();
+  await page.getByRole("button", { name: messages.menu.smaller }).click();
+  await expect(page.getByText("4 × 4")).toBeVisible();
+  await expect(level("Easy")).toBeChecked();
+  await expect(level("Medium")).toBeDisabled();
+  await expect(level("Hard")).toBeDisabled();
+  // Playwright's own description lookup misses it, so the link to the note is checked as is.
+  const note = page.getByText("Hard starts at 5 × 5, so this is Easy.");
+  await expect(note).toBeVisible();
+  await expect(levels).toHaveAttribute("aria-describedby", (await note.getAttribute("id")) ?? "");
+  await page.getByRole("button", { name: messages.menu.start }).click();
+  await expect(page).toHaveURL(/\?size=4&level=easy&seed=\d+$/);
+  await page.getByRole("button", { name: messages.board.back }).click();
+  await page.getByRole("button", { name: messages.menu.larger }).click();
+  await page.getByRole("button", { name: messages.menu.larger }).click();
+  await expect(level("Hard")).toBeChecked();
+
+  // From 12 × 12 up there are no levels.
+  for (let size = 6; size < 12; size++) {
+    await page.getByRole("button", { name: messages.menu.larger }).click();
+  }
+  await expect(page.getByText("12 × 12")).toBeVisible();
+  await expect(page.getByText(messages.menu.noLevels)).toBeVisible();
+  for (const name of ["Easy", "Medium", "Hard"]) await expect(level(name)).toBeDisabled();
+
+  // A link with another level opens it, but leaves the player's own choice alone.
+  await page.goto("/?size=6&level=easy&seed=5");
+  await expectBoardOfAddress(page);
+  await page.getByRole("button", { name: messages.board.back }).click();
+  await expect(level("Hard")).toBeChecked();
+
+  // Choosing the level a size moved the choice to, already checked, makes it the choice.
+  await page.getByRole("button", { name: messages.menu.smaller }).click();
+  await page.getByRole("button", { name: messages.menu.smaller }).click();
+  await level("Easy").click();
+  await page.getByRole("button", { name: messages.menu.larger }).click();
+  await page.getByRole("button", { name: messages.menu.larger }).click();
+  await expect(level("Easy")).toBeChecked();
 });
 
 test("the theme can be switched to dark", async ({ page }) => {

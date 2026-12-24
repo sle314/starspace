@@ -1,5 +1,6 @@
 import { type Board, crossCells, restart, tapCell, undo } from "@/game/board";
 import type { Hint, HintKind, HintValue } from "@/game/hints";
+import type { Level } from "@/game/logic";
 import { at, type Position, type Puzzle } from "@/game/puzzle";
 import type { CellState } from "@/game/rules";
 import { locale, type Translate } from "@/i18n";
@@ -35,7 +36,14 @@ export interface CellView {
 
 type StateKey = "empty" | "cross" | "star" | "autoCross" | "conflict";
 export type BoardText = Translate<
-  "cell" | "cellHinted" | "solvedStats" | "solvedIn" | `state.${StateKey}` | `hints.${HintKind}`
+  | "title"
+  | "titleLevel"
+  | "cell"
+  | "cellHinted"
+  | "solvedStats"
+  | "solvedIn"
+  | `state.${StateKey}`
+  | `hints.${HintKind}`
 >;
 
 const STATE_KEYS: Record<CellState, StateKey> = {
@@ -163,6 +171,14 @@ export function gridCorner(row: number, col: number, size: number): GridCorner |
   return vertical && horizontal ? `${vertical}-${horizontal}` : null;
 }
 
+/** The level a board's title names: the grade its puzzle has, which falls short of (or
+ * beyond) the level asked for when the search settled for the closest it made; none when
+ * hints can't finish it, or it was made without a level. */
+export function titleLevel({ level, grade }: Puzzle): Level | undefined {
+  if (grade === undefined) return level;
+  return grade === "beyond" ? undefined : grade;
+}
+
 /** Everything the board shows, worked out from the puzzle and the player's progress. */
 export function boardView(
   puzzle: Puzzle,
@@ -202,8 +218,11 @@ export function boardView(
     }),
   );
   const time = formatElapsed(elapsed);
+  const { size } = puzzle;
+  const level = titleLevel(puzzle);
   return {
-    size: puzzle.size,
+    size,
+    title: level ? t("titleLevel", { size, level }) : t("title", { size }),
     cells,
     solved: board.solved,
     moves: board.moves,
