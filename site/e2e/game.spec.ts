@@ -124,17 +124,31 @@ test("a board can be played from the keyboard, with undo and start over", async 
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("dragging crosses out the cells passed, as one move undo takes back", async ({ page }) => {
+/** The middle of a cell on screen, for pointer input. */
+async function centre(page: Page, row: number, col: number) {
+  const box = await cell(page, row, col).boundingBox();
+  if (!box) throw new Error("cell_not_on_screen");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test("dragging crosses out the cells passed, as one move undo takes back", {
+  tag: "@cross-browser",
+}, async ({ page }) => {
   await page.goto("/?size=6&seed=2024");
   await expect(page.getByText("No moves yet")).toBeVisible();
-  const centre = async (row: number, col: number) => {
-    const box = await cell(page, row, col).boundingBox();
-    if (!box) throw new Error("cell_not_on_screen");
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  };
-  const from = await centre(2, 1);
-  const via = await centre(2, 3);
-  const to = await centre(4, 3);
+  // Each browser numbers the mouse pointer its own way; a cancel must name the one pressed.
+  await page.evaluate(() =>
+    window.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (event.isPrimary) document.body.dataset.pointer = String(event.pointerId);
+      },
+      true,
+    ),
+  );
+  const from = await centre(page, 2, 1);
+  const via = await centre(page, 2, 3);
+  const to = await centre(page, 4, 3);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(via.x, via.y, { steps: 4 });
@@ -188,10 +202,8 @@ test("dragging crosses out the cells passed, as one move undo takes back", async
           const init = { bubbles: true, isPrimary: false, pointerId: 99, pointerType: "touch" };
           element.dispatchEvent(new PointerEvent("pointerdown", { ...init, ...point }));
         } else {
-          // The mouse's pointer id in Chromium.
-          window.dispatchEvent(
-            new PointerEvent("pointercancel", { pointerId: 1, isPrimary: true }),
-          );
+          const pointerId = Number(document.body.dataset.pointer);
+          window.dispatchEvent(new PointerEvent("pointercancel", { pointerId, isPrimary: true }));
         }
       },
       { kind: interrupt, point: to },
@@ -203,25 +215,33 @@ test("dragging crosses out the cells passed, as one move undo takes back", async
 
   // A touch browser may send the drag's click well after the finger lifts: still not a tap.
   // A click some time later, such as a screen reader's, is a tap again.
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(via.x, via.y, { steps: 4 });
-  await page.mouse.up();
-  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out$/);
-  const clickLater = (milliseconds: number) =>
-    cell(page, 2, 3).evaluate(
-      (button, wait) =>
-        new Promise<void>((resolve) =>
+  // Each click is timed from the drag's own pointerup, in the page, so a slow runner can't
+  // stretch the gap.
+  const clickAfterRelease = (milliseconds: number) =>
+    cell(page, 2, 3).evaluateHandle((button, wait) => {
+      const clicked = new Promise<void>((resolve) => {
+        const later = () =>
           setTimeout(() => {
             (button as HTMLButtonElement).click();
             resolve();
-          }, wait),
-        ),
-      milliseconds,
-    );
-  await clickLater(100);
+          }, wait);
+        window.addEventListener("pointerup", later, { once: true, capture: true });
+      });
+      return { clicked };
+    }, milliseconds);
+  const dragAndClick = async (milliseconds: number) => {
+    const late = await clickAfterRelease(milliseconds);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(via.x, via.y, { steps: 4 });
+    await page.mouse.up();
+    await late.evaluate(({ clicked }) => clicked);
+  };
+  await dragAndClick(100);
   await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out$/);
-  await clickLater(600);
+  await page.getByRole("button", { name: messages.board.undo }).click();
+  for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
+  await dragAndClick(600);
   await expect(cell(page, 2, 3)).toHaveAccessibleName(/, star$/);
   await page.getByRole("button", { name: messages.board.undo }).click();
   await page.getByRole("button", { name: messages.board.undo }).click();
@@ -230,8 +250,8 @@ test("dragging crosses out the cells passed, as one move undo takes back", async
   // A drag that leaves the board and comes back elsewhere crosses only what it passes over
   // the board, not a line across the gap.
   const leftOf = (point: { x: number; y: number }) => ({ x: point.x - 80, y: point.y });
-  const back = await centre(5, 1);
-  const beside = await centre(5, 2);
+  const back = await centre(page, 5, 1);
+  const beside = await centre(page, 5, 2);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(via.x, via.y, { steps: 4 });
@@ -262,6 +282,107 @@ test("dragging crosses out the cells passed, as one move undo takes back", async
   // A plain click still cycles the cell it lands on.
   await cell(page, 2, 3).click();
   await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out$/);
+});
+
+test.describe("with motion reduced, so no cross is caught mid-animation", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("a cross a star rules out looks just like the player's own", {
+    tag: "@cross-browser",
+  }, async ({ page, browser, browserName }) => {
+    await page.goto("/?size=6&seed=2024");
+    const own = cell(page, 6, 6);
+    await own.click();
+    await cell(page, 1, 1).click();
+    await cell(page, 1, 1).click();
+    const ruledOut = cell(page, 1, 2);
+    await expect(own).toHaveAccessibleName(/, crossed out$/);
+    await expect(ruledOut).toHaveAccessibleName(/, ruled out$/);
+    const look = (button: typeof own) =>
+      button.locator("svg").evaluate((mark) => {
+        const style = getComputedStyle(mark);
+        const box = mark.getBoundingClientRect();
+        return {
+          color: style.color,
+          filter: style.filter,
+          opacity: style.opacity,
+          strokeWidth: style.strokeWidth,
+          width: box.width,
+          height: box.height,
+        };
+      });
+    const { width, height, ...ownStyle } = await look(own);
+    const { width: ruledWidth, height: ruledHeight, ...ruledStyle } = await look(ruledOut);
+    expect(ruledStyle).toEqual(ownStyle);
+    expect(width).toBeGreaterThan(0);
+    // Cells differ by a border pixel where regions meet, and the mark is a share of the cell.
+    expect(Math.abs(ruledWidth - width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(ruledHeight - height)).toBeLessThanOrEqual(1);
+
+    // So do a cross a drag made, and a cross under the pointer.
+    const dragFrom = await centre(page, 6, 2);
+    const dragTo = await centre(page, 6, 4);
+    await page.mouse.move(dragFrom.x, dragFrom.y);
+    await page.mouse.down();
+    await page.mouse.move(dragTo.x, dragTo.y, { steps: 4 });
+    await page.mouse.up();
+    const dragged = cell(page, 6, 3);
+    await expect(dragged).toHaveAccessibleName(/, crossed out$/);
+    const { width: _draggedWidth, height: _draggedHeight, ...draggedStyle } = await look(dragged);
+    expect(draggedStyle).toEqual(ownStyle);
+    await own.hover();
+    const { width: _hoveredWidth, height: _hoveredHeight, ...hoveredStyle } = await look(own);
+    expect(hoveredStyle).toEqual(ownStyle);
+
+    // And a cross tapped on a phone, where cells are smaller. Phone emulation is Chromium's.
+    if (browserName !== "chromium") return;
+    const phone = await browser.newContext({
+      baseURL: new URL(page.url()).origin,
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    const tab = await phone.newPage();
+    await tab.goto("/?size=6&seed=2024");
+    await cell(tab, 6, 6).tap();
+    await expect(cell(tab, 6, 6)).toHaveAccessibleName(/, crossed out$/);
+    const { width: _phoneWidth, height: _phoneHeight, ...phoneStyle } = await look(cell(tab, 6, 6));
+    expect(phoneStyle).toEqual(ownStyle);
+    await phone.close();
+  });
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  // Touch input is sent through Chromium's DevTools protocol, which only Chromium has.
+  test("a finger dragged across cells crosses them out as one move", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "touch drag needs Chromium's DevTools protocol");
+    await page.goto("/?size=6&seed=2024");
+    await expect(page.getByText("No moves yet")).toBeVisible();
+    const from = await centre(page, 2, 1);
+    const to = await centre(page, 2, 4);
+    const session = await page.context().newCDPSession(page);
+    const touch = (
+      type: "touchStart" | "touchMove" | "touchEnd",
+      points: { x: number; y: number }[],
+    ) => session.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+    await touch("touchStart", [from]);
+    for (let step = 1; step <= 6; step++) {
+      const share = step / 6;
+      await touch("touchMove", [{ x: from.x + (to.x - from.x) * share, y: from.y }]);
+    }
+    await touch("touchEnd", []);
+    for (let col = 1; col <= 4; col++) {
+      await expect(cell(page, 2, col)).toHaveAccessibleName(/, crossed out$/);
+    }
+    await expect(cell(page, 2, 5)).toHaveAccessibleName(/, empty$/);
+    await expect(page.getByText("1 move", { exact: true })).toBeVisible();
+  });
 });
 
 test("the timer counts only while the page is in front, and the solved board shows it", async ({

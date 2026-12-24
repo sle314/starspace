@@ -25,7 +25,7 @@ if [[ "$part" == all || "$part" == site ]]; then
   step "site: tests";   pnpm test
   if [[ "$quick" != --quick ]]; then
     step "site: build";         pnpm build
-    step "site: browser";       pnpm exec playwright install chromium
+    step "site: browser";       pnpm exec playwright install chromium firefox webkit
     step "site: browser tests"; pnpm e2e
   fi
 fi

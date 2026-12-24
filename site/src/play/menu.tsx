@@ -97,6 +97,7 @@ export function Menu({
         <ControlsHelpItem>{t("tapOnce")}</ControlsHelpItem>
         <ControlsHelpItem>{t("tapTwice")}</ControlsHelpItem>
         <ControlsHelpItem>{t("tapThrice")}</ControlsHelpItem>
+        <ControlsHelpItem>{t("drag")}</ControlsHelpItem>
       </ControlsHelp>
     </MenuBox>
   );

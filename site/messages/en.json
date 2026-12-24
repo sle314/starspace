@@ -27,7 +27,8 @@
     "failed": "No puzzle could be made this time. Try again.",
     "tapOnce": "Tap once: cross",
     "tapTwice": "Twice: star",
-    "tapThrice": "Three times: clear"
+    "tapThrice": "Three times: clear",
+    "drag": "Drag: cross out many"
   },
   "board": {
     "title": "{size} × {size}",
