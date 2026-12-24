@@ -3,6 +3,8 @@ import { type Board, newBoard, tapCell } from "@/game/board";
 import { SMALL_REGIONS, SMALL_STARS, X_WING_PUZZLES } from "@/game/fixtures";
 import { generatePuzzle } from "@/game/generator";
 import { getHint, type Hint } from "@/game/hints";
+import { levelsAt } from "@/game/levels";
+import { LEVELS } from "@/game/logic";
 import { makeGrid, type Puzzle } from "@/game/puzzle";
 import { type CellState, withAutoCrosses } from "@/game/rules";
 import { solutionGrid } from "@/game/solver";
@@ -78,6 +80,24 @@ describe("getHint", () => {
       expect(kinds).not.toContain("reveal");
     }
   });
+
+  it("never reveals a star on a puzzle made for a level, and needs that level's hardest step", () => {
+    const levelOf = (kind: string) => {
+      if (kind.startsWith("squeeze")) return "hard";
+      if (kind.startsWith("xWing") || kind.startsWith("regionsIn")) return "medium";
+      return "easy";
+    };
+    for (let size = 4; size <= 11; size++) {
+      for (const level of levelsAt(size)) {
+        const kinds: string[] = [];
+        const board = followHints(generatePuzzle(size, 1, level), (hint) => kinds.push(hint.kind));
+        expect(board.solved).toBe(true);
+        expect(kinds).not.toContain("reveal");
+        const hardest = LEVELS.findLast((each) => kinds.some((kind) => levelOf(kind) === each));
+        expect({ size, level, hardest }).toEqual({ size, level, hardest: level });
+      }
+    }
+  }, 60_000);
 
   it("uses an X-wing on each puzzle made to need one", () => {
     for (const [size, seed] of X_WING_PUZZLES) {

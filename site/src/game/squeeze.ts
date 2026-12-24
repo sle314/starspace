@@ -1,4 +1,5 @@
 import { at, type Position } from "@/game/puzzle";
+import { spend, type Work } from "@/game/work";
 
 /** The three ways a grid splits into `size` parts that each hold one star. */
 export type Partition = "row" | "column" | "region";
@@ -70,12 +71,13 @@ function partOf(partition: Partition, [row, col]: Position, regions: number[][])
 /** The first squeeze of `families`, tried in order, that rules out an open cell, or null.
  * `open` marks where a star could still go. `count` units that each need a star, with every
  * open cell of them in the same `count` lines, use up those lines' stars, so nothing else in
- * the lines can have one. `work.steps` grows by the unit groups looked at, for budgeting. */
+ * the lines can have one. `work.steps` grows by the unit groups looked at, for budgeting; when
+ * it reaches `work.limit` the search stops with null. */
 export function findSqueeze(
   open: boolean[][],
   regions: number[][],
   families: readonly SqueezeFamily[],
-  work: { steps: number } = { steps: 0 },
+  work: Work = { steps: 0 },
 ): Squeeze | null {
   const size = open.length;
   const openCells: Position[] = [];
@@ -113,12 +115,12 @@ function firstGroup(
   candidates: number[],
   masks: number[],
   count: number,
-  work: { steps: number },
+  work: Work,
   ruledOut: (units: number[], lines: number) => Position[] | null,
 ): Omit<Squeeze, "family"> | null {
   const group: number[] = [];
   const search = (from: number, covered: number): Omit<Squeeze, "family"> | null => {
-    work.steps++;
+    if (!spend(work, 1)) return null;
     if (group.length === count) {
       if (bitCount(covered) !== count) return null;
       const cells = ruledOut(group, covered);

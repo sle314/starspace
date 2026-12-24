@@ -1,3 +1,5 @@
+import type { Grade, Level } from "@/game/logic";
+
 /** A row and column, counted from 0. */
 export type Position = readonly [row: number, col: number];
 
@@ -9,6 +11,11 @@ export interface Puzzle {
   regions: number[][];
   /** True where the one solution has a star. */
   solution: boolean[][];
+  /** The level it was made for; none for a puzzle made the way it was before levels. */
+  level?: Level;
+  /** How hard reasoning finds it, made with a level: below or above `level` when the search
+   * ran out of budget and settled for the closest grade it made. */
+  grade?: Grade;
 }
 
 export const MIN_SIZE = 4;

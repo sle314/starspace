@@ -1,8 +1,10 @@
-import { needsXWing, solveLogically } from "@/game/logic";
+import { offersLevel } from "@/game/levels";
+import { type Grade, gradeOf, LEVELS, type Level, needsXWing, solveLogically } from "@/game/logic";
 import { at, inGrid, makeGrid, type Position, type Puzzle } from "@/game/puzzle";
 import { type Random, seededRandom, shuffle } from "@/game/random";
 import { solutionGrid, solve } from "@/game/solver";
-import { CLASSIC_FAMILIES } from "@/game/squeeze";
+import { ALL_FAMILIES, CLASSIC_FAMILIES } from "@/game/squeeze";
+import { spend, type Work } from "@/game/work";
 
 const SIDES = [
   [-1, 0],
@@ -128,12 +130,14 @@ function tooManyFlatRegions(regions: number[][]): boolean {
  * and leaves the layout balanced. One of its star cells (one that isn't a star of the answer)
  * moves into a neighbouring region, so its old region has no rival star; when that leaves the
  * old region too small, it takes up to `MAX_REFILLS` bordering cells back from its neighbours.
- * Every region keeps exactly one star of the answer. */
+ * Every region keeps exactly one star of the answer. Each layout it makes is charged to `work`
+ * (see `chargeLayouts`); when `work` runs out it gives up with null. */
 function breakRival(
   regions: number[][],
   answer: boolean[][],
   rival: Position[],
   random: Random,
+  work?: Work,
 ): number[][] | null {
   const repairs = (layout: number[][]) => !solves(layout, rival) && balanced(layout);
   const cells = rival.filter(([row, col]) => !at(answer, row, col));
@@ -141,10 +145,12 @@ function breakRival(
   for (const cell of cells) {
     const from = at(regions, ...cell);
     for (const to of neighbourRegions(regions, cell, random)) {
+      if (!chargeLayouts(work, regions.length, 1)) return null;
       let layout = moveCell(regions, answer, cell, to);
       if (repairs(layout)) return layout;
       for (let refill = 0; refill < MAX_REFILLS; refill++) {
-        const options = refills(layout, answer, from, cell, random);
+        const options = refills(layout, answer, from, cell, random, work);
+        if (work?.ranOut) return null;
         const repaired = options.find(repairs);
         if (repaired) return repaired;
         // Keep refilling only from neighbours that can spare the cell.
@@ -157,6 +163,12 @@ function breakRival(
     }
   }
   return null;
+}
+
+/** Charges `work`, when there is one, for `count` layouts made. Copying a layout and checking
+ * it is connected and balanced takes about as long as a solver step per four cells. */
+function chargeLayouts(work: Work | undefined, size: number, count: number): boolean {
+  return !work || spend(work, count * Math.ceil((size * size) / 4));
 }
 
 /** True when `stars`, one per row and column and none touching, also has one per region. */
@@ -173,11 +185,12 @@ function breakRivals(
   path: RivalledLayout[],
   answer: boolean[][],
   random: Random,
+  work?: Work,
 ): number[][] {
   let layout = regions;
   for (const rival of rivals) {
     if (!solves(layout, rival)) continue;
-    const next = breakRival(layout, answer, rival, random);
+    const next = breakRival(layout, answer, rival, random, work);
     if (!next) break;
     path.push({ regions: layout, rival });
     layout = next;
@@ -186,17 +199,18 @@ function breakRivals(
 }
 
 /** Every layout where `region` takes one bordering cell from a neighbour, in random order.
- * `moved` and the answer's stars stay where they are. */
+ * `moved` and the answer's stars stay where they are. None when `work` can't pay for them. */
 function refills(
   regions: number[][],
   answer: boolean[][],
   region: number,
   moved: Position,
   random: Random,
+  work?: Work,
 ): number[][][] {
-  return borderCells(regions, answer, region, moved, random).map((cell) =>
-    moveCell(regions, answer, cell, region),
-  );
+  const cells = borderCells(regions, answer, region, moved, random);
+  if (!chargeLayouts(work, regions.length, cells.length)) return [];
+  return cells.map((cell) => moveCell(regions, answer, cell, region));
 }
 
 /** The regions beside `cell` other than its own, in random order. */
@@ -248,10 +262,12 @@ function nextLayout(
   path: RivalledLayout[],
   answer: boolean[][],
   random: Random,
+  work?: Work,
 ): number[][] | null {
   for (let step = path.at(-1); step; step = path.at(-1)) {
-    const next = breakRival(step.regions, answer, step.rival, random);
+    const next = breakRival(step.regions, answer, step.rival, random, work);
     if (next) return next;
+    if (work?.ranOut) return null;
     path.pop();
   }
   return null;
@@ -334,19 +350,65 @@ export function wantsXWing(size: number, seed: number): boolean {
   return size >= X_WING_SIZES.min && size <= X_WING_SIZES.max && seed % 3 === 0;
 }
 
-/** Makes a puzzle with exactly one solution; the same size and seed always give the same
- * puzzle. It picks an answer, grows regions around its stars, then reshapes the regions,
- * keeping them balanced, until no other solution is left. A seed that `wantsXWing` keeps
- * making puzzles until one needs an X-wing, settling for its first when `X_WING_STEPS` or the
- * step budget runs out. Throws when the step budget runs out before any puzzle. */
-export function generatePuzzle(size: number, seed: number): Puzzle {
+/** The work a search for a level may spend, solver checks, grading and the layouts it makes
+ * counted alike: about half as much again as 95% of seeds need for the size's rarest offered
+ * level, and at least what any seed's first puzzle costs, as measured with `pnpm sweep:levels`. */
+export const LEVEL_STEPS: Record<number, number> = {
+  4: 2_000,
+  5: 200_000,
+  6: 250_000,
+  7: 170_000,
+  8: 600_000,
+  9: 1_200_000,
+  10: 1_050_000,
+  11: 1_750_000,
+};
+
+/** How far a grade is from the level asked for; a layout hints can't finish is furthest. */
+function distance(grade: Grade, level: Level): number {
+  if (grade === "beyond") return LEVELS.length;
+  return Math.abs(LEVELS.indexOf(grade) - LEVELS.indexOf(level));
+}
+
+/** Makes a puzzle with exactly one solution; the same size, seed and level always give the
+ * same puzzle. See `searchPuzzle`. */
+export function generatePuzzle(size: number, seed: number, level?: Level): Puzzle {
+  return searchPuzzle(size, seed, level).puzzle;
+}
+
+/** Makes a puzzle as `generatePuzzle` does, along with the work a level search spent (0 with
+ * no level). It picks an answer, grows regions around its stars, then reshapes the regions,
+ * keeping them balanced, until no other solution is left.
+ *
+ * With a level, it keeps making puzzles until one grades as that level, settling for the
+ * closest grade made when `levelBudget` (`LEVEL_STEPS` unless given) runs out. Every piece of the search is charged to
+ * that budget, and each is cut off before it would overspend, so once there is a puzzle to
+ * settle for the work stays within it; only the first puzzle may cost more, as there is
+ * nothing to settle for until it is made. With none, a seed that `wantsXWing` keeps making
+ * puzzles until one needs an X-wing, settling for its first when `X_WING_STEPS` runs out; the
+ * puzzles links from before levels name. Throws when the step budget runs out before any
+ * puzzle, or when the size doesn't offer the level. */
+export function searchPuzzle(
+  size: number,
+  seed: number,
+  level?: Level,
+  levelBudget = LEVEL_STEPS[size] ?? 0,
+): { puzzle: Puzzle; steps: number } {
+  if (level && !offersLevel(size, level)) throw new Error("level_not_offered");
   const random = seededRandom(seed);
   let budget = totalSteps(size);
-  const pickyAboutXWing = wantsXWing(size, seed);
+  const pickyAboutXWing = !level && wantsXWing(size, seed);
   let first: Puzzle | null = null;
   let xWingBudget = X_WING_STEPS;
+  // Left unlimited until the first puzzle, then held to the level's budget.
+  const levelWork: Work | undefined = level ? { steps: 0 } : undefined;
+  const levelLeft = () =>
+    levelWork ? (levelWork.limit ?? Number.POSITIVE_INFINITY) - levelWork.steps : 0;
+  let closest: { puzzle: Puzzle; distance: number } | null = null;
+  const done = (puzzle: Puzzle) => ({ puzzle, steps: levelWork?.steps ?? 0 });
 
   for (let layout = 0; layout < MAX_LAYOUTS && budget > 0; layout++) {
+    if (!chargeLayouts(levelWork, size, 1) && closest) return done(closest.puzzle);
     const stars = randomStars(size, random);
     let regions = growRegions(size, stars, random);
     if (!regions) continue;
@@ -355,26 +417,46 @@ export function generatePuzzle(size: number, seed: number): Puzzle {
     let slowChecks = 0;
 
     for (let repair = 0; repair < size * size && budget > 0; repair++) {
-      const check = solve(regions, Math.min(STEPS_PER_CHECK, budget), solutionsPerCheck(size));
+      // A check can visit one node past its limit before giving up.
+      const checkLimit = Math.min(STEPS_PER_CHECK, budget, levelWork ? levelLeft() - 1 : budget);
+      if (closest && checkLimit < 0) return done(closest.puzzle);
+      const check = solve(regions, checkLimit, solutionsPerCheck(size));
       budget -= check.steps;
+      if (levelWork) {
+        spend(levelWork, check.steps);
+        if (closest && levelLeft() <= 0) return done(closest.puzzle);
+      }
       if (first) {
         xWingBudget -= check.steps;
-        if (xWingBudget <= 0) return first;
+        if (xWingBudget <= 0) return done(first);
       }
       if (check.gaveUp) slowChecks++;
       if (slowChecks > slowChecksPerLayout(size)) break;
       if (check.solutions.length === 1) {
-        const puzzle = { size, seed, regions: relabel(regions, random), solution: answer };
-        if (!pickyAboutXWing) return puzzle;
+        const puzzle: Puzzle = { size, seed, regions: relabel(regions, random), solution: answer };
+        if (levelWork && level) {
+          // Graded as hints will see it: the order squeezes are tried in depends on region labels.
+          const reasoning = solveLogically(puzzle.regions, ALL_FAMILIES, levelLeft());
+          spend(levelWork, reasoning.steps + reasoning.squeezeSteps);
+          if (reasoning.gaveUp && closest) return done(closest.puzzle);
+          const grade = gradeOf(reasoning);
+          const made = { puzzle: { ...puzzle, level, grade }, distance: distance(grade, level) };
+          if (made.distance === 0) return done(made.puzzle);
+          if (!closest || made.distance < closest.distance) closest = made;
+          levelWork.limit = levelBudget;
+          if (levelLeft() <= 0) return done(closest.puzzle);
+          break;
+        }
+        if (!pickyAboutXWing) return done(puzzle);
         // Read as hints will see it: the order squeezes are tried in depends on region labels.
         // Only the classic squeezes: with more, a layout that stalled could now count as
         // needing an X-wing and be kept, and the puzzle an old link names would change.
         const reasoning = solveLogically(puzzle.regions, CLASSIC_FAMILIES);
         xWingBudget -= reasoning.steps;
         // One that stalls even after its X-wing would leave hints to reveal a star.
-        if (reasoning.solved && needsXWing(reasoning)) return puzzle;
+        if (reasoning.solved && needsXWing(reasoning)) return done(puzzle);
         first ??= puzzle;
-        if (xWingBudget <= 0) return first;
+        if (xWingBudget <= 0) return done(first);
         break;
       }
       const [rival, ...others] = check.solutions.filter((solution) =>
@@ -383,11 +465,16 @@ export function generatePuzzle(size: number, seed: number): Puzzle {
       // A small grid's check may also list a second rival; it is left for the next check.
       // One too slow to check (`gaveUp`) has no rival listed, so it counts as a dead end.
       if (rival) path.push({ regions, rival });
-      const next = nextLayout(path, answer, random);
+      const next = nextLayout(path, answer, random, levelWork);
+      if (closest && levelWork?.ranOut) return done(closest.puzzle);
       if (!next) break;
-      regions = size >= MANY_RIVALS_SIZE ? breakRivals(next, others, path, answer, random) : next;
+      regions =
+        size >= MANY_RIVALS_SIZE
+          ? breakRivals(next, others, path, answer, random, levelWork)
+          : next;
     }
   }
-  if (first) return first;
+  const fallback = closest?.puzzle ?? first;
+  if (fallback) return done(fallback);
   throw new Error("puzzle_generation_failed");
 }

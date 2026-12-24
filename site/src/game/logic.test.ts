@@ -50,6 +50,18 @@ describe("gradePuzzle", () => {
     expect(gradePuzzle(BEYOND_REGIONS)).toBe("beyond");
   });
 
+  it("stops before its work would pass a step limit", () => {
+    const full = solveLogically(HARD_REGIONS, ALL_FAMILIES);
+    expect(full.gaveUp).toBe(false);
+    const total = full.steps + full.squeezeSteps;
+    for (const limit of [0, 50, Math.floor(total / 2), total - 1]) {
+      const cut = solveLogically(HARD_REGIONS, ALL_FAMILIES, limit);
+      expect(cut).toMatchObject({ solved: false, gaveUp: true });
+      expect(cut.steps + cut.squeezeSteps).toBeLessThanOrEqual(limit);
+    }
+    expect(solveLogically(HARD_REGIONS, ALL_FAMILIES, total)).toEqual(full);
+  });
+
   it("counts the squeeze search apart from the simple deductions", () => {
     const classic = solveLogically(HARD_REGIONS, CLASSIC_FAMILIES);
     const all = solveLogically(HARD_REGIONS, ALL_FAMILIES);

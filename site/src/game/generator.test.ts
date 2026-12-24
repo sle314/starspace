@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { X_WING_PUZZLES } from "@/game/fixtures";
-import { generatePuzzle, growRegions, randomStars, wantsXWing } from "@/game/generator";
-import { needsXWing, solveLogically } from "@/game/logic";
+import {
+  generatePuzzle,
+  growRegions,
+  LEVEL_STEPS,
+  randomStars,
+  searchPuzzle,
+  wantsXWing,
+} from "@/game/generator";
+import { levelsAt } from "@/game/levels";
+import { gradePuzzle, needsXWing, solveLogically } from "@/game/logic";
 import { at, MAX_SIZE, MIN_SIZE, type Position, touches } from "@/game/puzzle";
 import { seededRandom } from "@/game/random";
 import { isSolved } from "@/game/rules";
@@ -141,4 +149,51 @@ describe("generatePuzzle", () => {
       expect(unbalanced(puzzle.regions)).toEqual([]);
     }
   }, 60_000);
+});
+
+// The slowest pairs get one seed, so the checks stay quick; `pnpm sweep:levels` runs 40.
+const levelSeeds = (size: number, level: string) =>
+  (level === "medium" && size === 9) || size >= 10 ? [1] : [1, 2, 3];
+
+describe("generatePuzzle with a level", () => {
+  for (let size = MIN_SIZE; size <= 11; size++) {
+    for (const level of levelsAt(size)) {
+      it(`makes ${level} ${size} × ${size} puzzles within the level's budget`, () => {
+        for (const seed of levelSeeds(size, level)) {
+          const { puzzle, steps } = searchPuzzle(size, seed, level);
+          expect(puzzle).toEqual(generatePuzzle(size, seed, level));
+          expect(puzzle).toMatchObject({ size, seed, level, grade: level });
+          expect(gradePuzzle(puzzle.regions)).toBe(level);
+          expect(steps).toBeLessThanOrEqual(LEVEL_STEPS[size] as number);
+          expect(connected(puzzle.regions)).toBe(true);
+          expect(unbalanced(puzzle.regions)).toEqual([]);
+          expect(solve(puzzle.regions).solutions).toHaveLength(1);
+        }
+      }, 30_000);
+    }
+  }
+
+  it("never spends past the budget once it has a puzzle to settle for", () => {
+    const firstPuzzleSteps = searchPuzzle(9, 1, "medium", 0).steps;
+    for (let budget = firstPuzzleSteps; budget < 1_200_000; budget = Math.ceil(budget * 1.4)) {
+      expect(searchPuzzle(9, 1, "medium", budget).steps).toBeLessThanOrEqual(budget);
+    }
+  }, 30_000);
+
+  it("names the grade it settled for when the budget runs out first", () => {
+    const { puzzle } = searchPuzzle(9, 1, "medium", 0);
+    expect(puzzle.level).toBe("medium");
+    expect(puzzle.grade).toBe(gradePuzzle(puzzle.regions));
+    expect(puzzle.grade).not.toBe("medium");
+  });
+
+  it("refuses a level the size doesn't offer", () => {
+    expect(() => generatePuzzle(4, 1, "hard")).toThrow("level_not_offered");
+    expect(() => generatePuzzle(12, 1, "easy")).toThrow("level_not_offered");
+  });
+
+  it("makes the puzzle it always made when no level is asked for", () => {
+    expect(generatePuzzle(6, 5)).not.toHaveProperty("level");
+    expect(searchPuzzle(6, 5)).toEqual({ puzzle: generatePuzzle(6, 5), steps: 0 });
+  });
 });
