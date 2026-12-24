@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR", Path(__file__).resolve().parents[2]))
+ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR", Path(__file__).parents[2])).resolve()
 SITE_SUFFIXES = {".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".jsonc", ".css"}
 
 
@@ -36,9 +36,21 @@ def main() -> int:
     if plan is None:
         return 0
     cwd, steps = plan
+    if not (cwd / "node_modules").is_dir():
+        # Exit 1 shows the user, without blocking the agent on a lint failure that isn't one.
+        sys.stderr.write(
+            f"Not linted: dependencies aren't installed; run pnpm install in {cwd.name}/\n"
+        )
+        return 1
     for step in steps:
         # Fixed tool commands; the edited path is only ever an argument.
-        result = subprocess.run(step, cwd=cwd, capture_output=True, text=True, check=False)  # noqa: S603
+        try:
+            result = subprocess.run(  # noqa: S603
+                step, cwd=cwd, capture_output=True, text=True, check=False
+            )
+        except FileNotFoundError:
+            sys.stderr.write(f"Not linted: {step[0]} isn't on PATH\n")
+            return 1
         if result.returncode != 0:
             sys.stderr.write(
                 f"Lint found problems in {path.relative_to(ROOT)}; fix them now:\n"
