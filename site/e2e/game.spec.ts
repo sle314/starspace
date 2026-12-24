@@ -4,7 +4,7 @@ import { generatePuzzle } from "../src/game/generator";
 import type { Puzzle } from "../src/game/puzzle";
 import { titleLevel } from "../src/play/board.helpers";
 import { requestedPuzzle } from "../src/play/game.helpers";
-import { expect, test } from "./csp";
+import { expect, flushCspViolations, test, watchCspViolations } from "./csp";
 
 const cell = (page: Page, row: number, col: number) =>
   page.getByRole("button", { name: new RegExp(`^Row ${row}, column ${col}, `) });
@@ -302,7 +302,7 @@ test.describe("with motion reduced, so no cross is caught mid-animation", () => 
 
   test("a cross a star rules out looks just like the player's own", {
     tag: "@cross-browser",
-  }, async ({ page, browser, browserName }) => {
+  }, async ({ page, browser, browserName, cspViolations }) => {
     await page.goto("/?size=6&seed=2024");
     const own = cell(page, 6, 6);
     await own.click();
@@ -356,12 +356,14 @@ test.describe("with motion reduced, so no cross is caught mid-animation", () => 
       viewport: { width: 390, height: 844 },
       reducedMotion: "reduce",
     });
+    await watchCspViolations(phone, cspViolations);
     const tab = await phone.newPage();
     await tab.goto("/?size=6&seed=2024");
     await cell(tab, 6, 6).tap();
     await expect(cell(tab, 6, 6)).toHaveAccessibleName(/, crossed out$/);
     const { width: _phoneWidth, height: _phoneHeight, ...phoneStyle } = await look(cell(tab, 6, 6));
     expect(phoneStyle).toEqual(ownStyle);
+    await flushCspViolations(phone);
     await phone.close();
   });
 });
