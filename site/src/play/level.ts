@@ -1,28 +1,15 @@
 import { LEVELS, type Level } from "@/game/logic";
+import { storedChoice } from "@/shared/stored-choice";
 
-const STORAGE_KEY = "level";
 export const DEFAULT_LEVEL: Level = "medium";
 
-// A choice storage refused to save (private mode, quota full) lasts for this page only, and
-// wins over whatever storage still holds.
-let unstored: Level | null = null;
+const levelChoice = storedChoice({ key: "level", choices: LEVELS, fallback: DEFAULT_LEVEL });
 
 /** The level the player last chose, or medium. */
 export function chosenLevel(): Level {
-  if (unstored) return unstored;
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return LEVELS.find((level) => level === stored) ?? DEFAULT_LEVEL;
-  } catch {
-    return DEFAULT_LEVEL;
-  }
+  return levelChoice.read();
 }
 
 export function storeLevel(level: Level): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, level);
-    unstored = null;
-  } catch {
-    unstored = level;
-  }
+  levelChoice.save(level);
 }

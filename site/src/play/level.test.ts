@@ -1,19 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeStorage, refused } from "@/shared/fake-storage";
 
 type LevelModule = typeof import("@/play/level");
-
-const refused = () => {
-  throw new DOMException("storage refused", "QuotaExceededError");
-};
-
-function fakeStorage(saved: Record<string, string>, { writable }: { writable: boolean }) {
-  const items = new Map(Object.entries(saved));
-  return {
-    items,
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: writable ? (key: string, value: string) => void items.set(key, value) : refused,
-  };
-}
 
 // A fresh module per load, like a new page: the page-only choice is module state.
 async function loadLevel(storage: object): Promise<LevelModule> {

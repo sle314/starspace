@@ -1,20 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fakeStorage, refused } from "@/shared/fake-storage";
 
 type ThemeModule = typeof import("@/layout/theme");
-
-const refused = () => {
-  throw new DOMException("storage refused", "QuotaExceededError");
-};
-
-function fakeStorage(saved: Record<string, string>, { writable }: { writable: boolean }) {
-  const items = new Map(Object.entries(saved));
-  return {
-    items,
-    getItem: (key: string) => items.get(key) ?? null,
-    setItem: writable ? (key: string, value: string) => void items.set(key, value) : refused,
-    removeItem: writable ? (key: string) => void items.delete(key) : refused,
-  };
-}
 
 const toggleDark = vi.fn();
 const listeners = { addEventListener: () => {}, removeEventListener: () => {} };

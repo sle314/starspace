@@ -1,3 +1,5 @@
+import { storedChoice } from "@/shared/stored-choice";
+
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
@@ -8,18 +10,15 @@ const THEME_CHANGED = "themechange";
 /** Runs in <head> before the first paint, so a stored or system dark theme never flashes light. */
 export const themeScript = `(function(){var t=null;try{t=localStorage.getItem("${STORAGE_KEY}")}catch(e){}var d=t==="dark"||(t!=="light"&&matchMedia("${DARK_QUERY}").matches);document.documentElement.classList.toggle("dark",d)})()`;
 
-// A choice storage refused to save (private mode, quota full) lasts for this page only, and
-// wins over whatever storage still holds.
-let unstored: Theme | null = null;
+const themeChoice = storedChoice({
+  key: STORAGE_KEY,
+  choices: THEMES,
+  fallback: "system",
+  clearOnFallback: true,
+});
 
 export function chosenTheme(): Theme {
-  if (unstored) return unstored;
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored === "light" || stored === "dark" ? stored : "system";
-  } catch {
-    return "system";
-  }
+  return themeChoice.read();
 }
 
 function paint(theme: Theme): void {
@@ -32,13 +31,7 @@ export function paintChosenTheme(): void {
 }
 
 export function applyTheme(theme: Theme): void {
-  try {
-    if (theme === "system") localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, theme);
-    unstored = null;
-  } catch {
-    unstored = theme;
-  }
+  themeChoice.save(theme);
   paint(theme);
   window.dispatchEvent(new Event(THEME_CHANGED));
 }
