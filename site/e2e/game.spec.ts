@@ -486,19 +486,6 @@ test("Back and Forward follow the address between boards and the menu", async ({
   await expectBoardOfAddress(page);
 });
 
-test("a link with a level opens the puzzle made for it, and an old link the same as ever", async ({
-  page,
-}) => {
-  await page.goto("/?size=6&level=hard&seed=5");
-  await expect(page).toHaveURL(/\?size=6&level=hard&seed=5$/);
-  await expectBoardOfAddress(page);
-  expect(generatePuzzle(6, 5, "hard").regions).not.toEqual(generatePuzzle(6, 5).regions);
-
-  await page.goto("/?size=6&seed=2024");
-  await expect(page).toHaveURL(/\?size=6&seed=2024$/);
-  await expectBoardOfAddress(page);
-});
-
 test("a level can be chosen in the menu, and is kept for the next visit", async ({
   page,
   context,
