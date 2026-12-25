@@ -1,4 +1,5 @@
 import { at, makeGrid, type Position } from "@/game/puzzle";
+import { ruledOutBy } from "@/game/rules";
 import { ALL_FAMILIES, findSqueeze, isClassic, type SqueezeFamily } from "@/game/squeeze";
 import { spend, type Work } from "@/game/work";
 
@@ -87,21 +88,6 @@ export function needsXWing({ squeezes }: LogicalSolve): boolean {
 function unitsOf(regions: number[][], [row, col]: Position): [number, number, number] {
   const size = regions.length;
   return [row, size + col, 2 * size + at(regions, row, col)];
-}
-
-/** The cells a star in `cell` rules out, `cell` included. */
-function ruledOutBy(regions: number[][], cell: Position): Position[] {
-  const size = regions.length;
-  const [row, col] = cell;
-  const region = at(regions, row, col);
-  const cells: Position[] = [];
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const near = Math.abs(r - row) <= 1 && Math.abs(c - col) <= 1;
-      if (r === row || c === col || near || at(regions, r, c) === region) cells.push([r, c]);
-    }
-  }
-  return cells;
 }
 
 function openCounts(open: boolean[][], regions: number[][]): number[] {

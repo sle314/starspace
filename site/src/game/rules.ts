@@ -26,19 +26,27 @@ export function withoutAutoCrosses(grid: CellState[][]): CellState[][] {
   return grid.map((line) => line.map((state) => (state === "auto-cross" ? "empty" : state)));
 }
 
+/** The cells a star in `cell` rules out (row, column, region, neighbours), `cell` included. */
+export function ruledOutBy(regions: number[][], cell: Position): Position[] {
+  const size = regions.length;
+  const [row, col] = cell;
+  const region = at(regions, row, col);
+  const cells: Position[] = [];
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const near = Math.abs(r - row) <= 1 && Math.abs(c - col) <= 1;
+      if (r === row || c === col || near || at(regions, r, c) === region) cells.push([r, c]);
+    }
+  }
+  return cells;
+}
+
 /** Rules out every empty cell that shares a row, column or region with a star, or touches one. */
 export function withAutoCrosses(grid: CellState[][], regions: number[][]): CellState[][] {
   const result = withoutAutoCrosses(grid);
-  const size = result.length;
   for (const star of starsOf(result)) {
-    const [row, col] = star;
-    const region = at(regions, row, col);
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
-        const ruledOut =
-          r === row || c === col || at(regions, r, c) === region || touches(star, [r, c]);
-        if (ruledOut && at(result, r, c) === "empty") (result[r] as CellState[])[c] = "auto-cross";
-      }
+    for (const [r, c] of ruledOutBy(regions, star)) {
+      if (at(result, r, c) === "empty") (result[r] as CellState[])[c] = "auto-cross";
     }
   }
   return result;

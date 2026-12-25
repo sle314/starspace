@@ -1,5 +1,5 @@
 import type { HintKind } from "@/game/hints";
-import type { CellState } from "@/game/rules";
+import { type CellState, starsOf } from "@/game/rules";
 import type { Translate } from "@/i18n";
 import {
   LESSON_STEPS,
@@ -44,7 +44,7 @@ function refusalKey(reason: Refusal, step: LessonStep): RefusalKey {
 
 /** The stars a board still needs, one per row. */
 export function starsLeft(grid: CellState[][]): number {
-  return Math.max(0, grid.length - grid.flat().filter((state) => state === "star").length);
+  return Math.max(0, grid.length - starsOf(grid).length);
 }
 
 /** The step's place in the lesson, its text, and its idea sentence if it has one. */
