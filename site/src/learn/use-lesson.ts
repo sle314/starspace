@@ -29,15 +29,20 @@ export function useLesson(t: LessonText, tBoard: BoardText) {
   const playLink = useRef<HTMLAnchorElement>(null);
   const moved = useRef(false);
 
+  const goTo = (target: number, back: boolean) => {
+    moved.current = true;
+    setCameBack(back);
+    setIndex(target);
+  };
+  const startOf = (target: number) => starts.current[target] ?? newBoard(LESSON_PUZZLE.size);
+
   const enter = (target: number, board: Board) => {
     // Undo and Start over on the finish never reach back into the lesson's own steps.
     const start = stepAt(target).kind === "play" ? { ...board, history: [] } : board;
     // Also when the board stays as it is: a drag that finished the step must end with it.
     playing.restore(start);
     starts.current[target] = start;
-    moved.current = true;
-    setCameBack(false);
-    setIndex(target);
+    goTo(target, false);
   };
 
   // A step the player does moves on by itself once its cells show their marks.
@@ -99,17 +104,13 @@ export function useLesson(t: LessonText, tBoard: BoardText) {
     },
     back: () => {
       const target = Math.max(0, index - 1);
-      playing.restore(starts.current[target] ?? newBoard(LESSON_PUZZLE.size));
-      moved.current = true;
-      setCameBack(true);
-      setIndex(target);
+      playing.restore(startOf(target));
+      goTo(target, true);
     },
-    startOver: () => playing.restore(starts.current[index] ?? newBoard(LESSON_PUZZLE.size)),
+    startOver: () => playing.restore(startOf(index)),
     again: () => {
       playing.restore(newBoard(LESSON_PUZZLE.size));
-      moved.current = true;
-      setCameBack(false);
-      setIndex(0);
+      goTo(0, false);
     },
   };
 }

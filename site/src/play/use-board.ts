@@ -147,6 +147,9 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
     endDrag();
   }
 
+  const cellUnder = (event: PointerEvent<HTMLElement>) =>
+    cellAt(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), puzzle.size);
+
   const guideView = guide
     ? { cells: guide.cells, marking: guide.goal !== null, spot: guide.spot, refused: refusal }
     : undefined;
@@ -190,8 +193,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
       }
       if (board.solved || event.button !== 0 || !dragAllowed(guide)) return;
       dragEnd.current = null;
-      const box = event.currentTarget.getBoundingClientRect();
-      const cell = cellAt(event.clientX, event.clientY, box, puzzle.size);
+      const cell = cellUnder(event);
       if (!cell || at(board.grid, ...cell) === "star") return;
       drag.current?.stopListening.abort();
       const pointer = event.pointerId;
@@ -215,8 +217,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
         endDrag();
         return;
       }
-      const box = event.currentTarget.getBoundingClientRect();
-      const cell = cellAt(event.clientX, event.clientY, box, puzzle.size);
+      const cell = cellUnder(event);
       const cameBack = !current.inGrid;
       current.inGrid = cell !== null;
       if (!cell) return;
