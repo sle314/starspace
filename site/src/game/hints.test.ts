@@ -1,19 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { type Board, newBoard, tapCell } from "@/game/board";
-import { SMALL_REGIONS, SMALL_STARS, X_WING_PUZZLES } from "@/game/fixtures";
+import { gridWithStars, SMALL_REGIONS, SMALL_STARS, X_WING_PUZZLES } from "@/game/fixtures";
 import { generatePuzzle } from "@/game/generator";
 import { getHint, type Hint } from "@/game/hints";
 import { levelsAt } from "@/game/levels";
 import { LEVELS } from "@/game/logic";
-import { makeGrid, type Puzzle } from "@/game/puzzle";
+import type { Puzzle } from "@/game/puzzle";
 import { type CellState, withAutoCrosses } from "@/game/rules";
 import { solutionGrid } from "@/game/solver";
 
 const solution = solutionGrid(5, SMALL_STARS);
 
 function grid(stars: readonly (readonly [number, number])[], crosses = false): CellState[][] {
-  const result = makeGrid<CellState>(5, "empty");
-  for (const [row, col] of stars) (result[row] as CellState[])[col] = "star";
+  const result = gridWithStars(stars);
   return crosses ? withAutoCrosses(result, SMALL_REGIONS) : result;
 }
 

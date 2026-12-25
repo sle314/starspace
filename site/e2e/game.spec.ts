@@ -4,10 +4,8 @@ import { generatePuzzle } from "../src/game/generator";
 import type { Puzzle } from "../src/game/puzzle";
 import { titleLevel } from "../src/play/board.helpers";
 import { requestedPuzzle } from "../src/play/game.helpers";
+import { cell } from "./cells";
 import { expect, flushAndClose, test, watchCspViolations } from "./csp";
-
-const cell = (page: Page, row: number, col: number) =>
-  page.getByRole("button", { name: new RegExp(`^Row ${row}, column ${col}, `) });
 
 /** The board's heading: a puzzle that settled near its level is titled with the grade it got. */
 function boardTitle(puzzle: Puzzle): string {
