@@ -51,6 +51,10 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
   Biome skips `src/shared/ui`, so that rule never checks the primitives: move a new
   primitive's literal texts (such as a screen-reader-only "Close") to messages by hand.
 - Light and dark themes; pages work on phones; a loading state while a puzzle is generated.
+- Text sizes, line heights, letter spacing and boxes that hold text in rem (em when relative
+  to their text), never px, so they follow the browser's font setting; `style-file.grit`
+  refuses `text-[…px]`, `leading-[…px]` and `tracking-[…px]`. Borders, outlines and shadows
+  stay px.
 - A component rendered in the browser that reads a message namespace needs it in
   `CLIENT_NAMESPACES` (`site/src/i18n/index.ts`), or it gets no text there. A unit test
   checks the files that start with `"use client"`; the board and menu don't, so their

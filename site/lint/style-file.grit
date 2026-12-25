@@ -28,6 +28,14 @@ or {
     $source <: r"[\"'](?:.*/db(?:/.*)?|.*/queries)[\"']",
     register_diagnostic(span=$source, message="Load data in the component, not its style file")
   },
+  or {
+    JsStringLiteralExpression(),
+    JsxString(),
+    JsTemplateChunkElement()
+  } as $classes where {
+    $classes <: r"(?s).*\b(?:text|leading|tracking)-\[[^\]]*\dpx\].*",
+    register_diagnostic(span=$classes, message="Size text in rem, not px, so it follows the browser's font setting")
+  },
   TsPropertySignatureTypeMember(name=$name) where {
     $name <: `className`,
     register_diagnostic(span=$name, message="Style components take variant props, not className")
