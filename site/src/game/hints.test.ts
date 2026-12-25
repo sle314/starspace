@@ -29,9 +29,6 @@ describe("getHint", () => {
     );
     expect(hint).toMatchObject({ row: 0, col: 1, action: "cross", kind: "misplacedTouching" });
     expect(hint?.values).toMatchObject({ row: 1, col: 2, otherRow: 2, otherCol: 3 });
-  });
-
-  it("says a lone wrong star isn't part of the solution", () => {
     expect(getHint(grid([[0, 1]]), solution, SMALL_REGIONS)?.kind).toBe("misplaced");
   });
 
@@ -50,21 +47,14 @@ describe("getHint", () => {
     expect(getHint(grid(SMALL_STARS, true), solution, SMALL_REGIONS)).toBeNull();
   });
 
-  it("leads to the solution when every hint is followed", () => {
-    for (const seed of [1, 2, 3]) {
-      const puzzle = generatePuzzle(7, seed);
-      const board = followHints(puzzle, () => {});
+  it("explains an X-wing on each puzzle made to need one, and never has to reveal a star", () => {
+    for (const [size, seed] of [[6, 121], ...X_WING_PUZZLES] as const) {
+      const kinds: string[] = [];
+      const board = followHints(generatePuzzle(size, seed), (hint) => kinds.push(hint.kind));
       expect(board.solved).toBe(true);
+      expect(kinds.some((kind) => kind === "xWingRows" || kind === "xWingColumns")).toBe(true);
+      expect(kinds).not.toContain("reveal");
     }
-  });
-
-  it("explains an X-wing on a puzzle that needs one, and never has to reveal a star", () => {
-    const puzzle = generatePuzzle(6, 121);
-    const kinds: string[] = [];
-    const board = followHints(puzzle, (hint) => kinds.push(hint.kind));
-    expect(board.solved).toBe(true);
-    expect(kinds.some((kind) => kind === "xWingRows" || kind === "xWingColumns")).toBe(true);
-    expect(kinds).not.toContain("reveal");
   });
 
   it("explains the squeezes of three lines or into regions where the classic ones stall", () => {
@@ -98,16 +88,6 @@ describe("getHint", () => {
       }
     }
   }, 60_000);
-
-  it("uses an X-wing on each puzzle made to need one", () => {
-    for (const [size, seed] of X_WING_PUZZLES) {
-      const kinds: string[] = [];
-      const board = followHints(generatePuzzle(size, seed), (hint) => kinds.push(hint.kind));
-      expect(board.solved).toBe(true);
-      expect(kinds.some((kind) => kind === "xWingRows" || kind === "xWingColumns")).toBe(true);
-      expect(kinds).not.toContain("reveal");
-    }
-  });
 });
 
 /** Plays `puzzle` from an empty board by doing what each hint says, checking each is right. */

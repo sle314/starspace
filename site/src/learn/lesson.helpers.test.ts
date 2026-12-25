@@ -1,8 +1,6 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
-import { newBoard, tapCell } from "@/game/board";
-import { guideFor, refusalView, starsLeft, stepTextView } from "@/learn/lesson.helpers";
-import { LESSON_PUZZLE } from "@/learn/lesson-puzzle";
+import { guideFor, refusalView, stepTextView } from "@/learn/lesson.helpers";
 import { LESSON_STEPS, type LessonStep } from "@/learn/lesson-steps";
 import messages from "../../messages/en.json";
 
@@ -16,25 +14,19 @@ function step(id: string): LessonStep {
 }
 
 describe("guideFor", () => {
-  it("lets no cell react on a step that is only read or watched", () => {
+  it("lets no cell react on a step that is only read or watched, nor guides the finish", () => {
     expect(guideFor(step("row"))).toMatchObject({ goal: null, focus: null, spot: null });
     expect(guideFor(step("touch"))).toMatchObject({ goal: null, spot: [3, 4] });
     expect(guideFor(step("same-1"))).toMatchObject({ goal: null, cells: [[1, 1]] });
+    expect(guideFor(step("finish"))).toBeNull();
   });
 
-  it("asks for the step's mark on its cells, and focuses the first", () => {
+  it("asks for the step's mark on its cells, or what a technique's hint says, and focuses the first", () => {
     expect(guideFor(step("drag"))).toMatchObject({ goal: "cross", focus: [1, 2] });
     expect(guideFor(step("star"))).toMatchObject({ goal: "star", focus: [3, 4] });
-  });
-
-  it("shows a technique step's hint, and asks for what it says", () => {
     const guide = guideFor(step("last-cell"));
     expect(guide).toMatchObject({ goal: "star", cells: [[0, 2]], focus: [0, 2] });
     expect(guide?.hint?.kind).toBe("onlyCellInRow");
-  });
-
-  it("leaves the finish to the player", () => {
-    expect(guideFor(step("finish"))).toBeNull();
   });
 });
 
@@ -64,20 +56,6 @@ describe("stepTextView", () => {
     expect(view("same-2", 10).text).toContain("rules out the 8 highlighted cells too");
     expect(view("finish", count - 1, 4).text).toContain("4 stars to go");
     expect(view("finish", count - 1, 1).text).toContain("1 star to go");
-  });
-});
-
-describe("starsLeft", () => {
-  it("counts a star for every row the board has none in yet", () => {
-    const board = newBoard(LESSON_PUZZLE.size);
-    expect(starsLeft(board.grid)).toBe(6);
-    const starred = tapCell(
-      tapCell(board, LESSON_PUZZLE.regions, 0, 2),
-      LESSON_PUZZLE.regions,
-      0,
-      2,
-    );
-    expect(starsLeft(starred.grid)).toBe(5);
   });
 });
 

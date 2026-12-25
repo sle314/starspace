@@ -34,13 +34,10 @@ describe("level", () => {
     expect((await loadLevel(storage)).chosenLevel()).toBe("hard");
   });
 
-  it("reads medium when nothing, or something unknown, is stored", async () => {
+  it("reads medium when nothing, or something unknown, is stored, or storage can't be read", async () => {
     expect((await loadLevel(fakeStorage({}, { writable: true }))).chosenLevel()).toBe("medium");
     const unknown = fakeStorage({ level: "expert" }, { writable: true });
     expect((await loadLevel(unknown)).chosenLevel()).toBe("medium");
-  });
-
-  it("reads medium when storage can't be read", async () => {
     const blocked = { getItem: refused, setItem: refused };
     expect((await loadLevel(blocked)).chosenLevel()).toBe("medium");
   });

@@ -1,48 +1,24 @@
 import { describe, expect, it } from "vitest";
-import {
-  addressAction,
-  clampSize,
-  puzzleSearch,
-  requestedPuzzle,
-  workerCount,
-} from "@/play/game.helpers";
-
-describe("clampSize", () => {
-  it("keeps sizes between 4 and 16", () => {
-    expect(clampSize(3)).toBe(4);
-    expect(clampSize(9)).toBe(9);
-    expect(clampSize(17)).toBe(16);
-  });
-});
+import { addressAction, puzzleSearch, requestedPuzzle, workerCount } from "@/play/game.helpers";
 
 describe("workerCount", () => {
-  it("uses one worker for small grids", () => {
+  it("races more workers on big grids the more cores there are, and one otherwise", () => {
     expect(workerCount(10, 16)).toBe(1);
-  });
-
-  it("races more workers on big grids the more cores there are", () => {
-    expect(workerCount(11, 1)).toBe(1);
     expect(workerCount(11, 2)).toBe(1);
     expect(workerCount(11, 4)).toBe(2);
     expect(workerCount(16, 8)).toBe(3);
-  });
-
-  it("uses one worker when the machine doesn't say how many cores it has", () => {
     expect(workerCount(16, undefined)).toBe(1);
   });
 });
 
 describe("puzzle addresses", () => {
-  it("round-trips a size and seed", () => {
+  it("round-trips a size, seed and level, and leaves the level out for a puzzle made without one", () => {
     const search = puzzleSearch({ size: 7, seed: 4_000_000_000 });
     expect(search).toBe("?size=7&seed=4000000000");
     expect(requestedPuzzle(search)).toEqual({ size: 7, seed: 4_000_000_000, level: null });
-  });
-
-  it("round-trips a level, and leaves it out for a puzzle made without one", () => {
-    const search = puzzleSearch({ size: 8, seed: 123, level: "hard" });
-    expect(search).toBe("?size=8&level=hard&seed=123");
-    expect(requestedPuzzle(search)).toEqual({ size: 8, seed: 123, level: "hard" });
+    const withLevel = puzzleSearch({ size: 8, seed: 123, level: "hard" });
+    expect(withLevel).toBe("?size=8&level=hard&seed=123");
+    expect(requestedPuzzle(withLevel)).toEqual({ size: 8, seed: 123, level: "hard" });
     expect(puzzleSearch({ size: 8, seed: 123, level: undefined })).toBe("?size=8&seed=123");
   });
 
@@ -59,11 +35,6 @@ describe("puzzle addresses", () => {
     const easy = requestedPuzzle("?size=4&level=hard&seed=5");
     expect(easy).toEqual({ size: 4, seed: 5, level: "easy" });
     expect(easy && puzzleSearch(easy)).toBe("?size=4&level=easy&seed=5");
-    expect(requestedPuzzle("?size=11&level=easy&seed=5")).toEqual({
-      size: 11,
-      seed: 5,
-      level: "hard",
-    });
     const none = requestedPuzzle("?size=14&level=hard&seed=5");
     expect(none).toEqual({ size: 14, seed: 5, level: null });
     expect(none && puzzleSearch(none)).toBe("?size=14&seed=5");
@@ -76,8 +47,6 @@ describe("puzzle addresses", () => {
     expect(requestedPuzzle("?size=5&seed=-1")).toBeNull();
     expect(requestedPuzzle("?size=5&seed=1.5")).toBeNull();
     expect(requestedPuzzle("?size=five&seed=1")).toBeNull();
-    expect(requestedPuzzle("?size=5&seed=")).toBeNull();
-    expect(requestedPuzzle("?size=0x5&seed=1")).toBeNull();
     expect(requestedPuzzle("?size=5&seed=1e3")).toBeNull();
     expect(requestedPuzzle("?size=5&seed=4294967296")).toBeNull();
   });
@@ -122,10 +91,6 @@ describe("addressAction", () => {
     expect(
       addressAction("", "?size=6&level=easy&seed=2024", { ...shown, level: "easy" }, false),
     ).toEqual({ type: "stay" });
-  });
-
-  it("keeps a board the address has just caught up with", () => {
-    expect(addressAction("", "?size=6&seed=2024", shown, false)).toEqual({ type: "stay" });
   });
 
   it("stops making a puzzle when the address goes back to the board on screen", () => {

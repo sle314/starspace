@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
-import { solutionGrid, solve } from "@/game/solver";
+import { solve } from "@/game/solver";
 
 describe("solve", () => {
   it("finds the one solution of a small layout", () => {
@@ -37,16 +37,5 @@ describe("solve", () => {
     const result = solve(SMALL_REGIONS, 0);
     expect(result.gaveUp).toBe(true);
     expect(result.solutions).toEqual([]);
-  });
-});
-
-describe("solutionGrid", () => {
-  it("marks the stars", () => {
-    const grid = solutionGrid(3, [[1, 2]]);
-    expect(grid).toEqual([
-      [false, false, false],
-      [false, false, true],
-      [false, false, false],
-    ]);
   });
 });

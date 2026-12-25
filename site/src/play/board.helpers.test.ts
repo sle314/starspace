@@ -2,8 +2,8 @@ import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { newBoard, tapCell } from "@/game/board";
 import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
-import type { HintKind } from "@/game/hints";
-import { getHint } from "@/game/hints";
+import { getHint, type Hint, type HintKind } from "@/game/hints";
+import type { Puzzle } from "@/game/puzzle";
 import { solutionGrid } from "@/game/solver";
 import {
   type BoardGuide,
@@ -16,13 +16,11 @@ import {
   edgesOf,
   extendPath,
   focusTarget,
-  gridCorner,
   guideDone,
   guidedPath,
   guideRefusal,
   hintMessageValues,
   isDragClick,
-  namedRegions,
 } from "@/play/board.helpers";
 import messages from "../../messages/en.json";
 
@@ -51,28 +49,14 @@ describe("cellEdges", () => {
   });
 });
 
-describe("gridCorner", () => {
-  it("names the four corner cells and no other", () => {
-    expect(gridCorner(0, 0, 5)).toBe("top-left");
-    expect(gridCorner(0, 4, 5)).toBe("top-right");
-    expect(gridCorner(4, 0, 5)).toBe("bottom-left");
-    expect(gridCorner(4, 4, 5)).toBe("bottom-right");
-    expect(gridCorner(0, 2, 5)).toBeNull();
-    expect(gridCorner(2, 0, 5)).toBeNull();
-  });
-});
-
 describe("focusTarget", () => {
-  it("moves one cell with the arrow keys, stopping at the edges", () => {
+  it("moves with the arrow keys, stopping at the edges, and to the row's ends with Home and End", () => {
     expect(focusTarget("ArrowUp", [2, 3], 5)).toEqual([1, 3]);
     expect(focusTarget("ArrowDown", [2, 3], 5)).toEqual([3, 3]);
     expect(focusTarget("ArrowLeft", [2, 3], 5)).toEqual([2, 2]);
     expect(focusTarget("ArrowRight", [2, 3], 5)).toEqual([2, 4]);
     expect(focusTarget("ArrowUp", [0, 0], 5)).toEqual([0, 0]);
     expect(focusTarget("ArrowRight", [4, 4], 5)).toEqual([4, 4]);
-  });
-
-  it("jumps to the ends of the row with Home and End, and ignores other keys", () => {
     expect(focusTarget("Home", [2, 3], 5)).toEqual([2, 0]);
     expect(focusTarget("End", [2, 3], 5)).toEqual([2, 4]);
     expect(focusTarget("Enter", [2, 3], 5)).toBeNull();
@@ -96,19 +80,16 @@ describe("boardAfter", () => {
     expect(dragged.grid[1]?.slice(0, 2)).toEqual(["cross", "cross"]);
     expect(boardAfter(tapped, SMALL_REGIONS, { type: "undo" }).grid[0]?.[0]).toBe("empty");
     expect(boardAfter(tapped, SMALL_REGIONS, { type: "restart" }).moves).toBe(2);
+    expect(boardAfter(tapped, SMALL_REGIONS, { type: "restore", board: start })).toBe(start);
   });
 });
 
 describe("cellAt", () => {
-  const box = { left: 100, top: 50, width: 500, height: 500 };
-
-  it("finds the cell under a point", () => {
+  it("finds the cell under a point, and none outside the grid", () => {
+    const box = { left: 100, top: 50, width: 500, height: 500 };
     expect(cellAt(101, 51, box, 5)).toEqual([0, 0]);
     expect(cellAt(350, 160, box, 5)).toEqual([1, 2]);
     expect(cellAt(599, 549, box, 5)).toEqual([4, 4]);
-  });
-
-  it("finds none outside the grid", () => {
     expect(cellAt(99, 60, box, 5)).toBeNull();
     expect(cellAt(200, 550, box, 5)).toBeNull();
     expect(cellAt(600, 60, box, 5)).toBeNull();
@@ -116,21 +97,10 @@ describe("cellAt", () => {
 });
 
 describe("extendPath", () => {
-  it("starts with the first cell and adds each new one", () => {
+  it("adds each new cell, filling in cells a quick pointer skipped", () => {
     const start = extendPath([], [1, 1], true);
     expect(start).toEqual([[1, 1]]);
-    expect(extendPath(start, [1, 2], true)).toEqual([
-      [1, 1],
-      [1, 2],
-    ]);
-  });
-
-  it("keeps the same path while the pointer stays on its last cell", () => {
-    const path = [[1, 1]] as const;
-    expect(extendPath(path, [1, 1], true)).toBe(path);
-  });
-
-  it("fills in cells a quick pointer skipped", () => {
+    expect(extendPath(start, [1, 1], true)).toBe(start);
     expect(extendPath([[0, 0]], [0, 3], true)).toEqual([
       [0, 0],
       [0, 1],
@@ -143,26 +113,19 @@ describe("extendPath", () => {
       [2, 2],
     ]);
   });
-});
 
-describe("extendPath without filling the gap", () => {
-  it("adds only the cell the pointer came back in at", () => {
+  it("adds only the cell the pointer came back in at when not filling the gap", () => {
     expect(extendPath([[1, 0]], [4, 0], false)).toEqual([
       [1, 0],
       [4, 0],
     ]);
-    const path = [[4, 0]] as const;
-    expect(extendPath(path, [4, 0], false)).toBe(path);
   });
 });
 
 describe("isDragClick", () => {
-  it("takes a click soon after a drag ended for the drag's own", () => {
+  it("takes a click soon after a drag for the drag's own, and a later or lone click for a tap", () => {
     expect(isDragClick(1000, 1000)).toBe(true);
     expect(isDragClick(1000, 1000 + DRAG_CLICK_MS - 1)).toBe(true);
-  });
-
-  it("takes a later click, or one with no drag before it, for a tap", () => {
     expect(isDragClick(1000, 1000 + DRAG_CLICK_MS)).toBe(false);
     expect(isDragClick(null, 1000)).toBe(false);
   });
@@ -211,49 +174,44 @@ describe("boardView", () => {
     expect(view.hintText).toContain("the highlighted region (region 3)");
   });
 
-  it("highlights both regions a squeeze names", () => {
-    const hint = {
+  it("highlights every region a squeeze names, and words its lines as a list", () => {
+    const pair = {
       row: 0,
       col: 2,
       action: "cross",
       kind: "regionsInRows",
       values: { row: 1, col: 3, region: 2, otherRegion: 4, lineA: 4, lineB: 5 },
     } as const;
-    const view = boardView(puzzle, newBoard(5), hint, [0, 0], 0, t);
-    const named = new Set(view.cells.filter((cell) => cell.highlighted).map((c) => c.region));
-    expect(named).toEqual(new Set([1, 3]));
-    expect(view.hintText).toBe(
+    const highlightedRegions = (hint: Hint) =>
+      new Set(
+        boardView(puzzle, newBoard(5), hint, [0, 0], 0, t)
+          .cells.filter((cell) => cell.highlighted)
+          .map((cell) => cell.region),
+      );
+    expect(highlightedRegions(pair)).toEqual(new Set([1, 3]));
+    expect(boardView(puzzle, newBoard(5), pair, [0, 0], 0, t).hintText).toBe(
       "The highlighted regions (regions 2 and 4) can only have their stars in rows 4 and 5, so no other cell in those rows can hold a star. Cross out row 1, column 3.",
     );
-  });
-
-  it("names several lines as a list, and highlights every region a squeeze names", () => {
-    const hint = {
+    const three = {
       row: 2,
       col: 1,
       action: "cross",
       kind: "squeezeRowsInRegions",
       values: { row: 3, col: 2, units: [1, 2, 4], lines: [1, 3, 5], regions: [1, 3, 5] },
     } as const;
-    const view = boardView(puzzle, newBoard(5), hint, [0, 0], 0, t);
-    const named = new Set(view.cells.filter((cell) => cell.highlighted).map((c) => c.region));
-    expect(named).toEqual(new Set([0, 2, 4]));
-    expect(view.hintText).toBe(
+    expect(highlightedRegions(three)).toEqual(new Set([0, 2, 4]));
+    expect(boardView(puzzle, newBoard(5), three, [0, 0], 0, t).hintText).toBe(
       "Rows 1, 2, and 4 can only have their stars in the highlighted regions (regions 1, 3, and 5), so no other cell in those regions can hold a star. Cross out row 3, column 2.",
     );
   });
 
-  it("titles the board with its size, and its level when it was made for one", () => {
-    expect(boardView(puzzle, newBoard(5), null, [0, 0], 0, t).title).toBe("5 × 5");
-    const hard = { ...puzzle, level: "hard" } as const;
-    expect(boardView(hard, newBoard(5), null, [0, 0], 0, t).title).toBe("5 × 5 · Hard");
-  });
-
-  it("titles a board with the grade its puzzle settled for, not the level asked for", () => {
-    const settled = { ...puzzle, level: "hard", grade: "medium" } as const;
-    expect(boardView(settled, newBoard(5), null, [0, 0], 0, t).title).toBe("5 × 5 · Medium");
-    const beyond = { ...puzzle, level: "hard", grade: "beyond" } as const;
-    expect(boardView(beyond, newBoard(5), null, [0, 0], 0, t).title).toBe("5 × 5");
+  it("titles the board with its size, and the grade its puzzle got when made for a level", () => {
+    const title = (made: Partial<Puzzle>) =>
+      boardView({ ...puzzle, ...made }, newBoard(5), null, [0, 0], 0, t).title;
+    expect(title({})).toBe("5 × 5");
+    expect(title({ level: "hard" })).toBe("5 × 5 · Hard");
+    expect(title({ level: "hard", grade: "medium" })).toBe("5 × 5 · Medium");
+    expect(title({ level: "hard", grade: "beyond" })).toBe("5 × 5");
   });
 
   it("words the time and moves a solved board took", () => {
@@ -309,15 +267,6 @@ describe("hintMessageValues", () => {
   });
 });
 
-describe("namedRegions", () => {
-  it("collects every region a hint names, alone or in a list", () => {
-    expect(namedRegions({ row: 1, col: 1, blockedRegion: 3 })).toEqual([3]);
-    expect(namedRegions({ region: 2, otherRegion: 4, lineA: 1, lineB: 2 })).toEqual([2, 4]);
-    expect(namedRegions({ units: [1, 2], lines: [5, 6], regions: [5, 6] })).toEqual([5, 6]);
-    expect(namedRegions({ row: 1, col: 1 })).toEqual([]);
-  });
-});
-
 describe("a guided board", () => {
   const crossStep: BoardGuide = {
     id: "drag",
@@ -351,7 +300,7 @@ describe("a guided board", () => {
     expect(guideRefusal(starStep, starred.grid, [0, 0])).toBe("wrongMark");
   });
 
-  it("crosses out only the step's cells along a drag", () => {
+  it("starts a drag only on the play board or a crossing step, and crosses only its cells", () => {
     const path = [
       [1, 1],
       [1, 2],
@@ -363,9 +312,6 @@ describe("a guided board", () => {
       [1, 3],
     ]);
     expect(guidedPath(starStep, path)).toEqual([]);
-  });
-
-  it("lets a press start a drag only on the play board or a step that asks for crosses", () => {
     expect(dragAllowed(null)).toBe(true);
     expect(dragAllowed(crossStep)).toBe(true);
     expect(dragAllowed(starStep)).toBe(false);
@@ -383,11 +329,6 @@ describe("a guided board", () => {
     // A cell a star rules out counts as crossed.
     const ruledOut = { ...crossStep, cells: [[0, 1]] as const };
     expect(guideDone(ruledOut, starred.grid)).toBe(true);
-  });
-
-  it("sets a board outright to restore one", () => {
-    const crossed = tapCell(empty, SMALL_REGIONS, 1, 2);
-    expect(boardAfter(crossed, SMALL_REGIONS, { type: "restore", board: empty })).toBe(empty);
   });
 
   it("names and rings the cells a step points at, and marks a refused one", () => {

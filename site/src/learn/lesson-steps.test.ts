@@ -127,14 +127,19 @@ describe("the lesson steps", () => {
     for (const [row, col] of last?.highlight ?? []) expect(at(solution, row, col)).toBe(true);
   });
 
-  it("give each technique as the hint engine does on the board the controls part leaves", () => {
+  it("give each technique as the hint engine does, name each idea the first time, and leave a finish the hints complete without revealing a star", () => {
     let board = afterControls();
     const taught = new Set<string>();
+    const ideas: (string | null)[] = [];
     const ideaOf = (kind: string) => (kind.startsWith("wouldEmpty") ? "wouldEmpty" : kind);
     for (const step of LESSON_STEPS.filter((each) => each.part === "techniques")) {
       if (step.kind === "hint") {
         expect(getHint(board.grid, solution, regions)).toEqual(step.hint);
         expect(step.highlight).toEqual([[step.hint.row, step.hint.col]]);
+        ideas.push(step.idea);
+        if (step.idea === "regionInLine") expect(regionInCellsLine(board, step.hint)).toBe(true);
+        if (step.idea === "wouldEmpty") expect(step.hint.kind).toMatch(/^wouldEmpty/);
+        if (step.idea === "lastCell") expect(step.hint.kind).toMatch(/^onlyCell/);
         taught.add(ideaOf(step.hint.kind));
         board = followHint(board, step.hint);
       } else {
@@ -149,34 +154,9 @@ describe("the lesson steps", () => {
         board = crossCells(board, regions, step.highlight);
       }
     }
-    expect(board.solved).toBe(false);
-  });
-
-  it("say each idea the first time it comes up, the region in one line where it shows", () => {
-    let board = afterControls();
-    const ideas: (string | null)[] = [];
-    for (const step of LESSON_STEPS.filter((each) => each.part === "techniques")) {
-      if (step.kind === "hint") {
-        ideas.push(step.idea);
-        if (step.idea === "regionInLine") expect(regionInCellsLine(board, step.hint)).toBe(true);
-        if (step.idea === "wouldEmpty") expect(step.hint.kind).toMatch(/^wouldEmpty/);
-        if (step.idea === "lastCell") expect(step.hint.kind).toMatch(/^onlyCell/);
-        board = followHint(board, step.hint);
-      } else {
-        board = crossCells(board, regions, step.highlight);
-      }
-    }
     expect(ideas).toEqual(["wouldEmpty", "regionInLine", null, "lastCell"]);
-  });
+    expect(board.solved).toBe(false);
 
-  it("leave a finish that the hints complete without revealing a star", () => {
-    let board = afterControls();
-    for (const step of LESSON_STEPS.filter((each) => each.part === "techniques")) {
-      board =
-        step.kind === "hint"
-          ? followHint(board, step.hint)
-          : crossCells(board, regions, step.highlight);
-    }
     for (let move = 0; move < 100 && !board.solved; move++) {
       const hint = getHint(board.grid, solution, regions);
       if (!hint) break;

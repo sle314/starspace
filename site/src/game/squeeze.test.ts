@@ -73,12 +73,9 @@ describe("findSqueeze", () => {
     });
   });
 
-  it("finds nothing when the two lines have no other open cell", () => {
+  it("finds nothing when the two rows leave no other open cell, or spread over three columns", () => {
     const quiet = openGrid(".o.o.", ".....", ".o.o.", ".....", "o....");
     expect(findSqueeze(quiet, ROW_REGIONS, CLASSIC_FAMILIES)).toBeNull();
-  });
-
-  it("finds nothing when two rows spread over three columns", () => {
     const spread = openGrid(".o.o.", "ooooo", "oo...", "ooooo", "ooooo");
     expect(findSqueeze(spread, ROW_REGIONS, CLASSIC_FAMILIES)).toBeNull();
   });

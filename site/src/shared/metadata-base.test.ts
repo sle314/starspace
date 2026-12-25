@@ -6,11 +6,8 @@ afterEach(() => {
 });
 
 describe("siteAddress", () => {
-  it("reads a full address", () => {
+  it("reads a full address, and is missing when the address isn't set", () => {
     expect(siteAddress("https://example.org")?.href).toBe("https://example.org/");
-  });
-
-  it("is missing when the address isn't set", () => {
     expect(siteAddress(undefined)).toBeUndefined();
     expect(siteAddress("")).toBeUndefined();
   });

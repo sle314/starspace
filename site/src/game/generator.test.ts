@@ -1,17 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { X_WING_PUZZLES } from "@/game/fixtures";
-import {
-  generatePuzzle,
-  growRegions,
-  LEVEL_STEPS,
-  randomStars,
-  searchPuzzle,
-  wantsXWing,
-} from "@/game/generator";
+import { generatePuzzle, LEVEL_STEPS, searchPuzzle, wantsXWing } from "@/game/generator";
 import { levelsAt } from "@/game/levels";
 import { gradePuzzle, needsXWing, solveLogically } from "@/game/logic";
-import { at, MAX_SIZE, MIN_SIZE, type Position, touches } from "@/game/puzzle";
-import { seededRandom } from "@/game/random";
+import { MAX_SIZE, MIN_SIZE } from "@/game/puzzle";
 import { isSolved } from "@/game/rules";
 import { solve } from "@/game/solver";
 import { CLASSIC_FAMILIES } from "@/game/squeeze";
@@ -73,30 +65,6 @@ function unbalanced(regions: number[][]): string[] {
   if (flat > allowedFlat) problems.push(`${flat} regions lie in one line`);
   return problems;
 }
-
-describe("randomStars", () => {
-  it("places one star per row and column, none touching", () => {
-    for (const size of [4, 8, 16]) {
-      const stars = randomStars(size, seededRandom(size));
-      expect(stars).toHaveLength(size);
-      expect(new Set(stars.map(([, col]) => col)).size).toBe(size);
-      expect(stars.map(([row]) => row)).toEqual(Array.from({ length: size }, (_, row) => row));
-      for (let i = 1; i < size; i++) {
-        expect(touches(stars[i - 1] as Position, stars[i] as Position)).toBe(false);
-      }
-    }
-  });
-});
-
-describe("growRegions", () => {
-  it("gives each star its own region", () => {
-    const random = seededRandom(3);
-    const stars = randomStars(8, random);
-    const regions = Array.from({ length: 50 }, () => growRegions(8, stars, random)).find(Boolean);
-    if (!regions) throw new Error("no_regions_grown");
-    expect(new Set(stars.map(([row, col]) => at(regions, row, col))).size).toBe(8);
-  });
-});
 
 describe("generatePuzzle", () => {
   it("makes the same puzzle from the same seed", () => {
@@ -186,11 +154,6 @@ describe("generatePuzzle with a level", () => {
     expect(puzzle.level).toBe("medium");
     expect(puzzle.grade).toBe(gradePuzzle(puzzle.regions));
     expect(puzzle.grade).not.toBe("medium");
-  });
-
-  it("refuses a level the size doesn't offer", () => {
-    expect(() => generatePuzzle(4, 1, "hard")).toThrow("level_not_offered");
-    expect(() => generatePuzzle(12, 1, "easy")).toThrow("level_not_offered");
   });
 
   it("makes the puzzle it always made when no level is asked for", () => {

@@ -6,11 +6,10 @@ import { solve } from "@/game/solver";
 import { ALL_FAMILIES, CLASSIC_FAMILIES } from "@/game/squeeze";
 
 describe("solveLogically", () => {
-  it("solves an easy layout without a squeeze", () => {
-    expect(solveLogically(SMALL_REGIONS, CLASSIC_FAMILIES)).toMatchObject({
-      solved: true,
-      squeezes: [],
-    });
+  it("solves an easy layout without a squeeze, and calls for no X-wing", () => {
+    const solved = solveLogically(SMALL_REGIONS, CLASSIC_FAMILIES);
+    expect(solved).toMatchObject({ solved: true, squeezes: [] });
+    expect(needsXWing(solved)).toBe(false);
   });
 
   it("uses an X-wing where the simple deductions stall", () => {
@@ -20,10 +19,6 @@ describe("solveLogically", () => {
       squeezes: [{ units: "row", lines: "column", count: 2 }],
     });
     expect(needsXWing(solved)).toBe(true);
-  });
-
-  it("does not call for an X-wing where none is needed", () => {
-    expect(needsXWing(solveLogically(SMALL_REGIONS, CLASSIC_FAMILIES))).toBe(false);
   });
 });
 

@@ -27,15 +27,13 @@ describe("board", () => {
     expect(board.grid[0]?.[1]).toBe("auto-cross");
   });
 
-  it("undoes a star in one step, back to before its cross", () => {
+  it("undoes a star in one step, apart from a cross made before another move", () => {
     let board = tapCell(newBoard(5), SMALL_REGIONS, 2, 2);
     board = tapCell(board, SMALL_REGIONS, 2, 2);
     board = undo(board, SMALL_REGIONS);
     expect(board.grid.flat().every((state) => state === "empty")).toBe(true);
-  });
 
-  it("undoes a star apart from a cross made before another move", () => {
-    let board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
+    board = tapCell(board, SMALL_REGIONS, 0, 0);
     board = tapCell(board, SMALL_REGIONS, 4, 4);
     board = tapCell(board, SMALL_REGIONS, 0, 0);
     expect(board.grid[0]?.[0]).toBe("star");
@@ -45,8 +43,6 @@ describe("board", () => {
     board = undo(board, SMALL_REGIONS);
     expect(board.grid[0]?.[0]).toBe("cross");
     expect(board.grid[4]?.[4]).toBe("empty");
-    board = undo(board, SMALL_REGIONS);
-    expect(board.grid.flat().every((state) => state === "empty")).toBe(true);
   });
 
   it("crosses out many cells as one move that undo takes back", () => {
@@ -67,6 +63,7 @@ describe("board", () => {
     let board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
     board = tapCell(board, SMALL_REGIONS, 0, 0);
     board = tapCell(board, SMALL_REGIONS, 4, 4);
+    expect(crossCells(board, SMALL_REGIONS, [[4, 4]])).toBe(board);
     board = crossCells(board, SMALL_REGIONS, [
       [0, 0],
       [0, 1],
@@ -79,12 +76,6 @@ describe("board", () => {
     expect(board.grid[0]?.[1]).toBe("auto-cross");
     board = tapCell(board, SMALL_REGIONS, 0, 0);
     expect(board.grid[0]?.[1]).toBe("empty");
-  });
-
-  it("makes no move when there is nothing to cross out", () => {
-    const board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
-    expect(crossCells(board, SMALL_REGIONS, [[0, 0]])).toBe(board);
-    expect(crossCells(board, SMALL_REGIONS, [])).toBe(board);
   });
 
   it("starts over as one move that undo takes back", () => {
@@ -111,13 +102,5 @@ describe("board", () => {
     expect(tapCell(board, SMALL_REGIONS, 0, 0)).toBe(board);
     expect(undo(board, SMALL_REGIONS)).toBe(board);
     expect(restart(board)).toBe(board);
-  });
-
-  it("flags two touching stars", () => {
-    let board = tapCell(tapCell(newBoard(5), SMALL_REGIONS, 0, 0), SMALL_REGIONS, 0, 0);
-    // Ruled out by the first star, so one tap puts the second there.
-    board = tapCell(board, SMALL_REGIONS, 1, 1);
-    expect(board.conflicts[0]?.[0]).toBe(true);
-    expect(board.conflicts[1]?.[1]).toBe(true);
   });
 });

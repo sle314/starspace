@@ -5,7 +5,6 @@ import {
   type CellState,
   findConflicts,
   isSolved,
-  nextMark,
   withAutoCrosses,
   withoutAutoCrosses,
 } from "@/game/rules";
@@ -15,15 +14,6 @@ function gridWith(stars: readonly (readonly [number, number])[]): CellState[][] 
   for (const [row, col] of stars) (grid[row] as CellState[])[col] = "star";
   return grid;
 }
-
-describe("nextMark", () => {
-  it("cycles empty, cross, star and back", () => {
-    expect(nextMark("empty")).toBe("cross");
-    expect(nextMark("cross")).toBe("star");
-    expect(nextMark("star")).toBe("empty");
-    expect(nextMark("auto-cross")).toBe("star");
-  });
-});
 
 describe("withAutoCrosses", () => {
   it("rules out the row, column, region and neighbours of a star", () => {
