@@ -46,3 +46,7 @@ off (`site/vercel.json`), so nothing unchecked deploys. Once:
 1. `cd site && npx vercel link` (creates the Vercel project; set its root directory to `site`).
 2. In GitHub, add an environment `production` with the secrets `VERCEL_TOKEN`,
    `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (the last two are in `site/.vercel/project.json`).
+
+## Licence
+
+The code is under the MIT licence (`LICENSE`).
