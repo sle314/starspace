@@ -1,9 +1,8 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
-  ControlGroup,
   DoneTitle,
   HintNote,
   LessonFrame,
@@ -21,6 +20,7 @@ import {
   StepText,
 } from "@/learn/lesson.style";
 import { useLesson } from "@/learn/use-lesson";
+import { BoardTools } from "@/play/board-tools";
 import { PuzzleGrid } from "@/play/puzzle-grid";
 import { Button } from "@/shared/ui/button";
 
@@ -106,35 +106,7 @@ export function Lesson() {
               {t("back")}
             </Button>
             {finish && (
-              <ControlGroup>
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  onClick={playing.showHint}
-                  aria-label={tBoard("hint")}
-                  title={tBoard("hint")}
-                >
-                  <Lightbulb />
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  onClick={playing.undo}
-                  aria-label={tBoard("undo")}
-                  title={tBoard("undo")}
-                >
-                  <Undo2 />
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="icon"
-                  onClick={startOver}
-                  aria-label={tBoard("restart")}
-                  title={tBoard("restart")}
-                >
-                  <RotateCcw />
-                </Button>
-              </ControlGroup>
+              <BoardTools onHint={playing.showHint} onUndo={playing.undo} onRestart={startOver} />
             )}
             {readsOn && (
               <Button ref={nextButton} size="lg" onClick={next}>

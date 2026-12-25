@@ -46,10 +46,6 @@ export function BoardTime({ label, children }: { label: string; children: string
   );
 }
 
-export function BoardActions({ children }: { children: ReactNode }) {
-  return <div className="flex gap-2">{children}</div>;
-}
-
 /** Stays in the accessibility tree while empty, so its next text is announced. */
 export function HintMessage({ children }: { children: ReactNode }) {
   return (

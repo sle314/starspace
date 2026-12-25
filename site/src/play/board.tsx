@@ -1,8 +1,7 @@
-import { ArrowLeft, Lightbulb, RotateCcw, Undo2 } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Puzzle } from "@/game/puzzle";
 import {
-  BoardActions,
   BoardFrame,
   BoardHeader,
   BoardHeading,
@@ -21,6 +20,7 @@ import {
   SolvedStats,
   SolvedTitle,
 } from "@/play/board.style";
+import { BoardTools } from "@/play/board-tools";
 import { PuzzleGrid } from "@/play/puzzle-grid";
 import { useBoard } from "@/play/use-board";
 import { Button } from "@/shared/ui/button";
@@ -72,35 +72,7 @@ export function Board({
             <BoardTime label={t("time")}>{time}</BoardTime>
           </BoardStats>
         </BoardHeading>
-        <BoardActions>
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={showHint}
-            aria-label={t("hint")}
-            title={t("hint")}
-          >
-            <Lightbulb />
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={undo}
-            aria-label={t("undo")}
-            title={t("undo")}
-          >
-            <Undo2 />
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            onClick={restart}
-            aria-label={t("restart")}
-            title={t("restart")}
-          >
-            <RotateCcw />
-          </Button>
-        </BoardActions>
+        <BoardTools onHint={showHint} onUndo={undo} onRestart={restart} />
       </BoardHeader>
       <HintMessage>{hintText && <HintText key={hintKey}>{hintText}</HintText>}</HintMessage>
       <BoardFrame>

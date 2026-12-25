@@ -114,10 +114,6 @@ export function StepControls({ children }: { children: ReactNode }) {
   );
 }
 
-export function ControlGroup({ children }: { children: ReactNode }) {
-  return <div className="flex gap-2">{children}</div>;
-}
-
 export function DoneTitle({ children }: { children: string }) {
   return <span className="block font-heading text-base font-semibold">{children}</span>;
 }
