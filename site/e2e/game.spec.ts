@@ -581,3 +581,36 @@ test("every page sends a content security policy", async ({ page }) => {
   expect(response?.headers()["content-security-policy"]).toContain("object-src 'none'");
   expect(response?.headers()["permissions-policy"]).toContain("camera=()");
 });
+
+test("at a large browser font on a phone, the start page and a board never scroll sideways", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.enable");
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 40, fixed: 32 } });
+  const sideways = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: messages.menu.start })).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe(
+    "40px",
+  );
+  expect(await sideways()).toBe(0);
+  const titleLines = await page
+    .getByRole("heading", { name: messages.menu.title })
+    .locator("span")
+    .evaluate((title) => {
+      const lineHeight = Number.parseFloat(getComputedStyle(title).lineHeight);
+      return Math.round(title.getBoundingClientRect().height / lineHeight);
+    });
+  expect(titleLines).toBe(1);
+
+  await page.goto("/?size=6&seed=2024");
+  await page.getByRole("button", { name: messages.board.hint }).click();
+  await expect(page.getByRole("status").filter({ hasText: /\w/ })).toBeVisible();
+  expect(await sideways()).toBe(0);
+});

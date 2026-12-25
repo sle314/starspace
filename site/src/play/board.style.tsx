@@ -12,11 +12,11 @@ export function BoardScreen({ children }: { children: ReactNode }) {
 }
 
 export function BoardHeader({ children }: { children: ReactNode }) {
-  return <div className="flex items-center justify-between gap-2">{children}</div>;
+  return <div className="flex flex-wrap items-center justify-between gap-2">{children}</div>;
 }
 
 export function BoardHeading({ children }: { children: ReactNode }) {
-  return <div className="mr-auto">{children}</div>;
+  return <div className="flex-1">{children}</div>;
 }
 
 export function BoardTitle({ children }: { children: string }) {
@@ -25,7 +25,7 @@ export function BoardTitle({ children }: { children: string }) {
 
 export function BoardStats({ children }: { children: ReactNode }) {
   return (
-    <div className="flex gap-3 font-mono text-xs text-muted-foreground tabular-nums">
+    <div className="flex flex-wrap gap-x-3 font-mono text-xs text-muted-foreground tabular-nums">
       {children}
     </div>
   );

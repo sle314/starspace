@@ -1,10 +1,13 @@
 import { GraduationCap, LoaderCircle, Star } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { Button } from "@/shared/ui/button";
 
 export function MenuBox({ children }: { children: ReactNode }) {
   return (
-    <section className="flex flex-col items-center gap-10 py-8 text-center">{children}</section>
+    <section className="flex max-w-full flex-col items-center gap-10 py-8 text-center">
+      {children}
+    </section>
   );
 }
 
@@ -14,9 +17,13 @@ export function MenuHeading({ children }: { children: ReactNode }) {
 
 export function MenuTitle({ children }: { children: string }) {
   return (
-    <h1 className="flex items-center justify-center gap-2 font-heading text-3xl font-semibold tracking-tight">
-      <Star aria-hidden="true" className="size-6 fill-star stroke-[1.5] text-star-outline" />
-      {children}
+    <h1 className="@container flex flex-wrap items-center justify-center gap-2 font-heading text-3xl font-semibold tracking-tight">
+      <Star
+        aria-hidden="true"
+        className="size-6 shrink-0 fill-star stroke-[1.5] text-star-outline"
+      />
+      {/* Shrinks only when the word would not fit the line whole, as at a very large font. */}
+      <span className="text-[length:min(var(--text-3xl),20cqi)]">{children}</span>
     </h1>
   );
 }
@@ -26,7 +33,7 @@ export function MenuTagline({ children }: { children: string }) {
 }
 
 export function MenuControls({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col items-center gap-6">{children}</div>;
+  return <div className="flex max-w-full flex-col items-center gap-6">{children}</div>;
 }
 
 /** Native radios in a fieldset: arrow keys move between them, and the legend names the group. */
@@ -49,10 +56,12 @@ export function LevelGroup({
       disabled={disabled}
       aria-describedby={describedBy}
       data-hydrated={hydrated || undefined}
-      className="m-0 flex min-w-0 items-center gap-4 border-0 p-0"
+      className="m-0 flex min-w-0 flex-wrap items-center justify-center gap-4 border-0 p-0"
     >
       <legend className="float-left mr-4 text-sm text-muted-foreground">{legend}</legend>
-      <div className="flex gap-1 rounded-lg bg-secondary p-1">{children}</div>
+      <div className="flex flex-wrap justify-center gap-1 rounded-lg bg-secondary p-1">
+        {children}
+      </div>
     </fieldset>
   );
 }
@@ -99,7 +108,9 @@ export function LevelNote({ id, children }: { id: string; children: ReactNode })
 }
 
 export function SizeRow({ children }: { children: ReactNode }) {
-  return <div className="flex items-center gap-4">{children}</div>;
+  return (
+    <div className="flex max-w-full flex-wrap items-center justify-center gap-4">{children}</div>
+  );
 }
 
 export function SizeLabel({ children }: { children: string }) {
@@ -108,12 +119,30 @@ export function SizeLabel({ children }: { children: string }) {
 
 export function SizeStepper({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg bg-secondary px-1 py-1">{children}</div>
+    <div className="flex min-w-0 items-center gap-2 rounded-lg bg-secondary px-1 py-1">
+      {children}
+    </div>
   );
 }
 
 export function SizeValue({ children }: { children: string }) {
-  return <output className="w-16 font-mono text-sm font-medium tabular-nums">{children}</output>;
+  return (
+    <output className="w-16 font-mono text-sm font-medium whitespace-nowrap tabular-nums">
+      {children}
+    </output>
+  );
+}
+
+export function SizeStepButton(
+  props: Omit<ComponentProps<typeof Button>, "className" | "size" | "variant">,
+) {
+  return <Button variant="ghost" size="icon" className="shrink" {...props} />;
+}
+
+export function StartButton(
+  props: Omit<ComponentProps<typeof Button>, "className" | "size" | "variant">,
+) {
+  return <Button size="lg" className="h-auto min-h-9 py-1 whitespace-normal" {...props} />;
 }
 
 export function StartIcon({ generating }: { generating: boolean }) {
@@ -146,7 +175,7 @@ export function LearnLink({ children }: { children: string }) {
       href="/learn"
       className="-mt-6 flex items-center gap-1.5 text-sm underline-offset-4 hover:underline"
     >
-      <GraduationCap aria-hidden="true" className="size-4" />
+      <GraduationCap aria-hidden="true" className="size-4 shrink-0" />
       {children}
     </Link>
   );

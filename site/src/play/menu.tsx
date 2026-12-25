@@ -16,8 +16,10 @@ import {
   MenuTitle,
   SizeLabel,
   SizeRow,
+  SizeStepButton,
   SizeStepper,
   SizeValue,
+  StartButton,
   StartIcon,
 } from "@/play/menu.style";
 import { useMenu } from "@/play/use-menu";
@@ -90,38 +92,25 @@ export function Menu({
         <SizeRow>
           <SizeLabel>{t("size")}</SizeLabel>
           <SizeStepper>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onShrink}
-              disabled={shrinkDisabled}
-              aria-label={t("smaller")}
-            >
+            <SizeStepButton onClick={onShrink} disabled={shrinkDisabled} aria-label={t("smaller")}>
               <Minus />
-            </Button>
+            </SizeStepButton>
             <SizeValue>{t("sizeValue", { size })}</SizeValue>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onGrow}
-              disabled={growDisabled}
-              aria-label={t("larger")}
-            >
+            <SizeStepButton onClick={onGrow} disabled={growDisabled} aria-label={t("larger")}>
               <Plus />
-            </Button>
+            </SizeStepButton>
           </SizeStepper>
         </SizeRow>
         <LevelNote id={levelNoteId}>{levelNote}</LevelNote>
-        <Button
+        <StartButton
           ref={startButton}
-          size="lg"
           onClick={onStart}
           disabled={generating}
           focusableWhenDisabled
         >
           <StartIcon generating={generating} />
           {generating ? t("generating") : t("start")}
-        </Button>
+        </StartButton>
         {generating && (
           <Button variant="ghost" onClick={cancel}>
             {t("cancel")}
