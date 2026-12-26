@@ -9,7 +9,9 @@ on:
       - "mise.toml"
       - ".github/workflows/site.yml"
       - ".github/workflows/deploy.yml"
+      - ".github/actions/setup-site/**"
       - ".claude/**"
+      - ".github/vercel/**"
   workflow_call:
   # Weekly too, so a dependency or runner change that breaks the checks shows up in quiet weeks.
   schedule:
@@ -27,26 +29,66 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-site
+      - name: Lint hook tests
+        working-directory: .
+        run: python3 -m unittest discover -s .claude/hooks/tests
+      # The deploy's CLI, installed as the deploy does, so a Dependabot bump is tried before it merges.
+      - name: Vercel CLI installs and runs
+        working-directory: .
+        run: |
+          npm ci --prefix .github/vercel --ignore-scripts --no-audit --no-fund
+          .github/vercel/node_modules/.bin/vercel --version
+      - run: pnpm exec biome ci
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  # Apart from the checks above, so the browser tests, the longest part, start at once.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-site
+      - run: pnpm build
+      - id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      # The browser download is the slow part; the system libraries it needs are installed each run.
+      - id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium firefox webkit
+      - run: pnpm e2e
+
+  # Not in a deploy's run: the fix for a new advisory can be younger than minimumReleaseAge
+  # for up to a week, and a deploy shouldn't wait that long. The weekly run catches new ones.
+  audit:
+    needs: check
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           package_json_file: site/package.json
-          # Brings its own Node, so pnpm 12 never runs on the runner's older default.
           standalone: true
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-          cache: pnpm
-          cache-dependency-path: site/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - name: Lint hook tests
+      - run: pnpm audit --audit-level=high
+      - name: Vercel CLI audit
         working-directory: .
-        run: python3 -m unittest discover -s .claude/hooks/tests
-      - run: pnpm exec biome ci
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm e2e
+        run: npm audit --prefix .github/vercel --audit-level=high
