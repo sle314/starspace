@@ -1,15 +1,7 @@
-import {
-  type KeyboardEvent,
-  type PointerEvent,
-  useEffect,
-  useEffectEvent,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type KeyboardEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { type Board, newBoard } from "@/game/board";
 import { getHint, type Hint } from "@/game/hints";
-import { at, type Position, type Puzzle } from "@/game/puzzle";
+import type { Position, Puzzle } from "@/game/puzzle";
 import {
   type BoardAction,
   type BoardGuide,
@@ -17,28 +9,13 @@ import {
   boardAfter,
   boardCells,
   boardView,
-  cellAt,
   cellKey,
-  dragAllowed,
-  extendPath,
   focusTarget,
-  guidedPath,
   guideRefusal,
-  isDragClick,
   type Refusal,
 } from "@/play/board.helpers";
+import { useGridDrag } from "@/play/use-grid-drag";
 import { useStopwatch } from "@/play/use-stopwatch";
-
-/** A press on the grid that may become a drag: the board it began on, the cells passed, and
- * what stops it hearing the press end. */
-interface Drag {
-  pointer: number;
-  from: Board;
-  path: readonly Position[];
-  /** Whether the last move was over the grid; a path back in from outside isn't filled in. */
-  inGrid: boolean;
-  stopListening: AbortController;
-}
 
 /** A puzzle in play. With a `guide`, a lesson step decides which taps count (see `BoardGuide`)
  * and where the focus goes; without one, it is the play board. */
@@ -54,11 +31,6 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
   const [focused, setFocused] = useState<Position>([0, 0]);
   const cellElements = useRef(new Map<string, HTMLButtonElement>());
   const nextButton = useRef<HTMLButtonElement>(null);
-  const drag = useRef<Drag | null>(null);
-  // Whether the drag under way has crossed anything out, and when the last one that did
-  // ended: the browser still sends a click for it, which must not also tap a cell.
-  const painting = useRef(false);
-  const dragEnd = useRef<number | null>(null);
   // The last tap a guide refused, with a new key each time so its reason is announced again.
   const [refusal, setRefusal] = useState<{ cell: Position; reason: Refusal; key: number } | null>(
     null,
@@ -70,7 +42,6 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
   // places the focus itself.
   useEffect(() => {
     if (!guidedAtStart.current) cellElements.current.get(cellKey([0, 0]))?.focus();
-    return () => drag.current?.stopListening.abort();
   }, []);
 
   useEffect(() => {
@@ -95,7 +66,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
   // clock starts with the first mark, so time spent reading the board first is not counted.
   const act = (action: BoardAction) => {
     // The drag's crosses are worked out from the board it began on, which this changes.
-    if (action.type !== "cross") endDrag();
+    if (action.type !== "cross") drag.endDrag();
     setHint(null);
     setRefusal(null);
     const next = boardAfter(board, puzzle.regions, action);
@@ -118,33 +89,14 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
     setRefusal((last) => ({ cell, reason, key: (last?.key ?? 0) + 1 }));
   }
 
-  /** Ends a press let go on the grid. One that slid only over cells the step doesn't point at
-   * marked nothing, and its click lands on no single cell, so it is refused here instead. */
-  function releaseDrag() {
-    const released = drag.current?.path;
-    const slidElsewhere = guide && !painting.current && released && released.length > 1;
-    endDrag();
-    const last = released?.at(-1);
-    if (slidElsewhere && last) refuse(last, "elsewhere");
-  }
-
-  function endDrag() {
-    drag.current?.stopListening.abort();
-    drag.current = null;
-    if (painting.current) dragEnd.current = performance.now();
-    painting.current = false;
-  }
-
-  /** Ends a drag as if it never happened: back to the board it began on, no move made. */
-  function cancelDrag() {
-    const current = drag.current;
-    if (!current) return;
-    if (painting.current) setBoard(current.from);
-    endDrag();
-  }
-
-  const cellUnder = (event: PointerEvent<HTMLElement>) =>
-    cellAt(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), puzzle.size);
+  const drag = useGridDrag({
+    size: puzzle.size,
+    board,
+    guide,
+    onCross: (from, cells) => act({ type: "cross", from, cells }),
+    onCancel: setBoard,
+    onSlidElsewhere: (cell) => refuse(cell, "elsewhere"),
+  });
 
   const cellRefs = useRef(new Map<string, (element: HTMLButtonElement | null) => void>());
   const cellRef = (row: number, col: number) => {
@@ -161,7 +113,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
   };
 
   const moveFocus = (row: number, col: number, event: KeyboardEvent) => {
-    dragEnd.current = null;
+    drag.forgetDrag();
     const target = focusTarget(event.key, [row, col], puzzle.size);
     if (!target) return;
     event.preventDefault();
@@ -169,11 +121,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
   };
 
   const tap = (row: number, col: number) => {
-    if (painting.current) return;
-    if (isDragClick(dragEnd.current, performance.now())) {
-      dragEnd.current = null;
-      return;
-    }
+    if (drag.swallowsClick()) return;
     setFocused([row, col]);
     const refused = guide && guideRefusal(guide, board.grid, [row, col]);
     if (refused) {
@@ -181,57 +129,6 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
       return;
     }
     act({ type: "tap", row, col });
-  };
-
-  /** A press on an empty or crossed cell starts a drag that crosses out the cells it passes. */
-  const startDrag = (event: PointerEvent<HTMLElement>) => {
-    // A second finger means a pinch, not a drag: the drag's crosses go.
-    if (!event.isPrimary) {
-      cancelDrag();
-      return;
-    }
-    if (board.solved || event.button !== 0 || !dragAllowed(guide)) return;
-    dragEnd.current = null;
-    const cell = cellUnder(event);
-    if (!cell || at(board.grid, ...cell) === "star") return;
-    drag.current?.stopListening.abort();
-    const pointer = event.pointerId;
-    const stopListening = new AbortController();
-    // On the window, as a press let go off the grid before the drag began is never the grid's.
-    const ifOurs = (then: () => void) => (ended: globalThis.PointerEvent) => {
-      if (ended.pointerId === pointer) then();
-    };
-    window.addEventListener("pointerup", ifOurs(releaseDrag), { signal: stopListening.signal });
-    window.addEventListener("pointercancel", ifOurs(cancelDrag), {
-      signal: stopListening.signal,
-    });
-    drag.current = { pointer, from: board, path: [cell], inGrid: true, stopListening };
-  };
-
-  const moveDrag = (event: PointerEvent<HTMLElement>) => {
-    const current = drag.current;
-    if (current?.pointer !== event.pointerId) return;
-    // Let go outside the browser window, where not even the window hears it: a hover must
-    // not paint.
-    if (event.buttons === 0) {
-      endDrag();
-      return;
-    }
-    const cell = cellUnder(event);
-    const cameBack = !current.inGrid;
-    current.inGrid = cell !== null;
-    if (!cell) return;
-    const path = extendPath(current.path, cell, !cameBack);
-    if (path === current.path) return;
-    current.path = path;
-    const cells = guide ? guidedPath(guide, path) : path;
-    if (cells.length === 0) return;
-    if (!painting.current) {
-      // Keeps the moves coming to the grid when the pointer leaves it, or a touch began on a cell.
-      event.currentTarget.setPointerCapture(event.pointerId);
-      painting.current = true;
-    }
-    act({ type: "cross", from: current.from, cells });
   };
 
   const shownHint = guide?.hint ?? hint;
@@ -253,8 +150,8 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
       cellRef,
       tap,
       moveFocus,
-      startDrag,
-      moveDrag,
+      startDrag: drag.startDrag,
+      moveDrag: drag.moveDrag,
     },
     board,
     refusal,
