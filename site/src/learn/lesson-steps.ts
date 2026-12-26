@@ -6,15 +6,7 @@ type LessonPart = "rules" | "controls" | "techniques" | "finish";
 
 /** A sentence under `learn.steps` in messages/en.json. */
 export type LessonMessage =
-  | "row"
-  | "column"
-  | "region"
-  | "touch"
-  | "cross"
-  | "drag"
-  | "star"
-  | "same"
-  | "finish";
+  "row" | "column" | "region" | "touch" | "cross" | "drag" | "star" | "same" | "finish";
 
 /** The idea behind a kind of step, under `learn.ideas`, said the first time it comes up. */
 export type LessonIdea = "wouldEmpty" | "regionInLine" | "lastCell";

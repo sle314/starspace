@@ -46,10 +46,7 @@ function wholeNumber(text: string | null): number | null {
 
 /** What the game does when the address changes from `previous` to `search`. */
 export type AddressAction =
-  | ({ type: "open" } & PuzzleName)
-  | { type: "leave" }
-  | { type: "keep" }
-  | { type: "stay" };
+  ({ type: "open" } & PuzzleName) | { type: "leave" } | { type: "keep" } | { type: "stay" };
 
 /** Makes the game follow the address, as Back and Forward change it: a newly named puzzle
  * opens, an address naming none goes back to the menu. Only a change counts, because the
