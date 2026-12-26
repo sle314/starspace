@@ -73,17 +73,7 @@ export function Lesson() {
         {refusalText && <RefusalText key={refusalKey}>{refusalText}</RefusalText>}
       </RefusalNote>
       <LessonFrame>
-        <PuzzleGrid
-          size={playing.size}
-          cells={playing.cells}
-          solved={playing.solved}
-          label={tBoard("grid")}
-          registerCell={playing.registerCell}
-          tap={playing.tap}
-          moveFocus={playing.moveFocus}
-          startDrag={playing.startDrag}
-          moveDrag={playing.moveDrag}
-        />
+        <PuzzleGrid grid={playing.grid} />
       </LessonFrame>
       <StepControls>
         {done ? (

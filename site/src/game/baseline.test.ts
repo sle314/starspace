@@ -7,12 +7,12 @@ import { getHint } from "@/game/hints";
 import type { Puzzle } from "@/game/puzzle";
 import { solutionGrid } from "@/game/solver";
 import { messages } from "@/i18n/messages";
-import { hintMessageValues } from "@/play/board.helpers";
+import { hintText } from "@/play/board.helpers";
 
 // Recorded before difficulty levels changed the engine: a puzzle link someone already shared
 // must keep opening the same puzzle, and hints must keep explaining it the same way.
 
-const t = createTranslator({ locale: "en", messages });
+const t = createTranslator({ locale: "en", messages, namespace: "board" });
 
 /** A layout as one line per row, a region as one base-36 digit, and the answer's star columns. */
 function described({ regions, solution }: Pick<Puzzle, "regions" | "solution">) {
@@ -29,7 +29,7 @@ function hintsPlayed(puzzle: Pick<Puzzle, "size" | "regions" | "solution">): str
   for (let step = 0; step < 600 && !board.solved; step++) {
     const hint = getHint(board.grid, puzzle.solution, puzzle.regions);
     if (!hint) break;
-    const message = t(`board.hints.${hint.kind}`, hintMessageValues(hint.values));
+    const message = hintText(hint, t);
     seen.push(
       `${hint.kind} ${hint.action} r${hint.row + 1}c${hint.col + 1} ${JSON.stringify(hint.values)} ${message}`,
     );

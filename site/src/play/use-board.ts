@@ -150,89 +150,115 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
   const cellUnder = (event: PointerEvent<HTMLElement>) =>
     cellAt(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), puzzle.size);
 
+  const registerCell = (row: number, col: number, element: HTMLButtonElement | null) => {
+    if (element) cellElements.current.set(cellKey([row, col]), element);
+    else cellElements.current.delete(cellKey([row, col]));
+  };
+
+  const moveFocus = (row: number, col: number, event: KeyboardEvent) => {
+    dragEnd.current = null;
+    const target = focusTarget(event.key, [row, col], puzzle.size);
+    if (!target) return;
+    event.preventDefault();
+    focusCell(target);
+  };
+
+  const tap = (row: number, col: number) => {
+    if (painting.current) return;
+    if (isDragClick(dragEnd.current, performance.now())) {
+      dragEnd.current = null;
+      return;
+    }
+    setFocused([row, col]);
+    const refused = guide && guideRefusal(guide, board.grid, [row, col]);
+    if (refused) {
+      refuse([row, col], refused);
+      return;
+    }
+    act({ type: "tap", row, col });
+  };
+
+  /** A press on an empty or crossed cell starts a drag that crosses out the cells it passes. */
+  const startDrag = (event: PointerEvent<HTMLElement>) => {
+    // A second finger means a pinch, not a drag: the drag's crosses go.
+    if (!event.isPrimary) {
+      cancelDrag();
+      return;
+    }
+    if (board.solved || event.button !== 0 || !dragAllowed(guide)) return;
+    dragEnd.current = null;
+    const cell = cellUnder(event);
+    if (!cell || at(board.grid, ...cell) === "star") return;
+    drag.current?.stopListening.abort();
+    const pointer = event.pointerId;
+    const stopListening = new AbortController();
+    // On the window, as a press let go off the grid before the drag began is never the grid's.
+    const ifOurs = (then: () => void) => (ended: globalThis.PointerEvent) => {
+      if (ended.pointerId === pointer) then();
+    };
+    window.addEventListener("pointerup", ifOurs(releaseDrag), { signal: stopListening.signal });
+    window.addEventListener("pointercancel", ifOurs(cancelDrag), {
+      signal: stopListening.signal,
+    });
+    drag.current = { pointer, from: board, path: [cell], inGrid: true, stopListening };
+  };
+
+  const moveDrag = (event: PointerEvent<HTMLElement>) => {
+    const current = drag.current;
+    if (current?.pointer !== event.pointerId) return;
+    // Let go outside the browser window, where not even the window hears it: a hover must
+    // not paint.
+    if (event.buttons === 0) {
+      endDrag();
+      return;
+    }
+    const cell = cellUnder(event);
+    const cameBack = !current.inGrid;
+    current.inGrid = cell !== null;
+    if (!cell) return;
+    const path = extendPath(current.path, cell, !cameBack);
+    if (path === current.path) return;
+    current.path = path;
+    const cells = guide ? guidedPath(guide, path) : path;
+    if (cells.length === 0) return;
+    if (!painting.current) {
+      // Keeps the moves coming to the grid when the pointer leaves it, or a touch began on a cell.
+      event.currentTarget.setPointerCapture(event.pointerId);
+      painting.current = true;
+    }
+    act({ type: "cross", from: current.from, cells });
+  };
+
   const guideView = guide
     ? { cells: guide.cells, marking: guide.goal !== null, spot: guide.spot, refused: refusal }
     : undefined;
+  const { size, cells, solved, ...view } = boardView(
+    puzzle,
+    board,
+    guide?.hint ?? hint,
+    focused,
+    stopwatch.elapsed,
+    t,
+    guideView,
+  );
   return {
-    ...boardView(puzzle, board, guide?.hint ?? hint, focused, stopwatch.elapsed, t, guideView),
+    ...view,
+    solved,
+    grid: {
+      size,
+      cells,
+      solved,
+      label: t("grid"),
+      registerCell,
+      tap,
+      moveFocus,
+      startDrag,
+      moveDrag,
+    },
     board,
     refusal,
     hintKey,
     nextButton,
-    registerCell: (row: number, col: number, element: HTMLButtonElement | null) => {
-      if (element) cellElements.current.set(cellKey([row, col]), element);
-      else cellElements.current.delete(cellKey([row, col]));
-    },
-    moveFocus: (row: number, col: number, event: KeyboardEvent) => {
-      dragEnd.current = null;
-      const target = focusTarget(event.key, [row, col], puzzle.size);
-      if (!target) return;
-      event.preventDefault();
-      focusCell(target);
-    },
-    tap: (row: number, col: number) => {
-      if (painting.current) return;
-      if (isDragClick(dragEnd.current, performance.now())) {
-        dragEnd.current = null;
-        return;
-      }
-      setFocused([row, col]);
-      const refused = guide && guideRefusal(guide, board.grid, [row, col]);
-      if (refused) {
-        refuse([row, col], refused);
-        return;
-      }
-      act({ type: "tap", row, col });
-    },
-    /** A press on an empty or crossed cell starts a drag that crosses out the cells it passes. */
-    startDrag: (event: PointerEvent<HTMLElement>) => {
-      // A second finger means a pinch, not a drag: the drag's crosses go.
-      if (!event.isPrimary) {
-        cancelDrag();
-        return;
-      }
-      if (board.solved || event.button !== 0 || !dragAllowed(guide)) return;
-      dragEnd.current = null;
-      const cell = cellUnder(event);
-      if (!cell || at(board.grid, ...cell) === "star") return;
-      drag.current?.stopListening.abort();
-      const pointer = event.pointerId;
-      const stopListening = new AbortController();
-      // On the window, as a press let go off the grid before the drag began is never the grid's.
-      const ifOurs = (then: () => void) => (ended: globalThis.PointerEvent) => {
-        if (ended.pointerId === pointer) then();
-      };
-      window.addEventListener("pointerup", ifOurs(releaseDrag), { signal: stopListening.signal });
-      window.addEventListener("pointercancel", ifOurs(cancelDrag), {
-        signal: stopListening.signal,
-      });
-      drag.current = { pointer, from: board, path: [cell], inGrid: true, stopListening };
-    },
-    moveDrag: (event: PointerEvent<HTMLElement>) => {
-      const current = drag.current;
-      if (current?.pointer !== event.pointerId) return;
-      // Let go outside the browser window, where not even the window hears it: a hover must
-      // not paint.
-      if (event.buttons === 0) {
-        endDrag();
-        return;
-      }
-      const cell = cellUnder(event);
-      const cameBack = !current.inGrid;
-      current.inGrid = cell !== null;
-      if (!cell) return;
-      const path = extendPath(current.path, cell, !cameBack);
-      if (path === current.path) return;
-      current.path = path;
-      const cells = guide ? guidedPath(guide, path) : path;
-      if (cells.length === 0) return;
-      if (!painting.current) {
-        // Keeps the moves coming to the grid when the pointer leaves it, or a touch began on a cell.
-        event.currentTarget.setPointerCapture(event.pointerId);
-        painting.current = true;
-      }
-      act({ type: "cross", from: current.from, cells });
-    },
     /** Sets the board outright, for a lesson moving between steps; ends any drag, whose
      * crosses were worked out for the step before. */
     restore: (to: Board) => act({ type: "restore", board: to }),

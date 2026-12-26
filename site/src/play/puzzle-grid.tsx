@@ -2,18 +2,8 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import type { CellView } from "@/play/board.helpers";
 import { CellButton, CellMark, GridFrame } from "@/play/puzzle-grid.style";
 
-/** The cells of a puzzle, for the play board and the lesson alike. */
-export function PuzzleGrid({
-  size,
-  cells,
-  solved,
-  label,
-  registerCell,
-  tap,
-  moveFocus,
-  startDrag,
-  moveDrag,
-}: {
+/** What the puzzle grid draws, and its handlers, for the play board and the lesson alike. */
+export interface GridView {
   size: number;
   cells: CellView[];
   solved: boolean;
@@ -23,7 +13,11 @@ export function PuzzleGrid({
   moveFocus: (row: number, col: number, event: KeyboardEvent) => void;
   startDrag: (event: PointerEvent<HTMLElement>) => void;
   moveDrag: (event: PointerEvent<HTMLElement>) => void;
-}) {
+}
+
+/** The cells of a puzzle, for the play board and the lesson alike. */
+export function PuzzleGrid({ grid }: { grid: GridView }) {
+  const { size, cells, solved, label, registerCell, tap, moveFocus, startDrag, moveDrag } = grid;
   return (
     <GridFrame
       size={size}

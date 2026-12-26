@@ -1,4 +1,3 @@
-import type { HintKind } from "@/game/hints";
 import { type CellState, starsOf } from "@/game/rules";
 import type { Translate } from "@/i18n";
 import {
@@ -7,13 +6,12 @@ import {
   type LessonMessage,
   type LessonStep,
 } from "@/learn/lesson-steps";
-import { type BoardGuide, hintMessageValues, type Refusal } from "@/play/board.helpers";
+import { type BoardGuide, type HintTranslate, hintText, type Refusal } from "@/play/board.helpers";
 
 type RefusalKey = "read" | "elsewhere" | "crossOnly" | "starDone";
 export type LessonText = Translate<
   "progress" | `steps.${LessonMessage}` | `ideas.${LessonIdea}` | `refused.${RefusalKey}`
 >;
-export type LessonHintText = Translate<`hints.${HintKind}`>;
 
 /** What the board lets the player do on a step; null on the finish, where anything goes. */
 export function guideFor(step: LessonStep): BoardGuide | null {
@@ -54,11 +52,11 @@ export function stepTextView(
   count: number,
   stars: number,
   t: LessonText,
-  tHints: LessonHintText,
+  tHints: HintTranslate,
 ) {
   const text =
     step.kind === "hint"
-      ? tHints(`hints.${step.hint.kind}`, hintMessageValues(step.hint.values))
+      ? hintText(step.hint, tHints)
       : t(`steps.${step.message}`, {
           count: step.kind === "play" ? stars : step.highlight.length,
         });

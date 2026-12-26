@@ -19,7 +19,6 @@ import {
   guideDone,
   guidedPath,
   guideRefusal,
-  hintMessageValues,
   isDragClick,
 } from "@/play/board.helpers";
 import messages from "../../messages/en.json";
@@ -254,16 +253,6 @@ describe("boardView", () => {
       "reveal",
     ];
     expect(Object.keys(messages.board.hints).sort()).toEqual([...kinds].sort());
-  });
-});
-
-describe("hintMessageValues", () => {
-  it("words a list of numbers and leaves single numbers as they are", () => {
-    expect(hintMessageValues({ row: 2, units: [1, 4], lines: [2, 3, 6] })).toEqual({
-      row: 2,
-      units: "1 and 4",
-      lines: "2, 3, and 6",
-    });
   });
 });
 

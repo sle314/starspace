@@ -44,6 +44,7 @@ type StateKey = "empty" | "cross" | "star" | "autoCross" | "conflict";
 export type BoardText = Translate<
   | "title"
   | "titleLevel"
+  | "grid"
   | "cell"
   | "cellHinted"
   | "cellHighlighted"
@@ -204,16 +205,17 @@ export function isDragClick(dragEnd: number | null, now: number): boolean {
 
 const LIST = new Intl.ListFormat(locale, { type: "conjunction" });
 
-/** A hint's values as its message reads them, a list of numbers in words ("2, 4, and 5"). */
-export function hintMessageValues(
-  values: Record<string, HintValue>,
-): Record<string, string | number> {
-  return Object.fromEntries(
-    Object.entries(values).map(([key, value]) => [
+export type HintTranslate = Translate<`hints.${HintKind}`>;
+
+/** A hint's message, its lists of numbers in words ("2, 4, and 5"). */
+export function hintText(hint: Hint, t: HintTranslate): string {
+  const values = Object.fromEntries(
+    Object.entries(hint.values).map(([key, value]) => [
       key,
       typeof value === "number" ? value : LIST.format(value.map(String)),
     ]),
   );
+  return t(`hints.${hint.kind}`, values);
 }
 
 /** The regions, counted from 1, that a hint's message names, which the board highlights. */
@@ -324,6 +326,6 @@ export function boardView(
     time,
     solvedStats: t("solvedStats", { time, count: board.moves }),
     solvedAnnouncement: board.solved ? t("solvedIn", { time, count: board.moves }) : "",
-    hintText: hint ? t(`hints.${hint.kind}`, hintMessageValues(hint.values)) : null,
+    hintText: hint ? hintText(hint, t) : null,
   };
 }

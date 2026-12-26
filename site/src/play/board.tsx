@@ -39,9 +39,8 @@ export function Board({
 }) {
   const t = useTranslations("board");
   const {
-    size,
     title,
-    cells,
+    grid,
     solved,
     moves,
     time,
@@ -50,11 +49,6 @@ export function Board({
     hintText,
     hintKey,
     nextButton,
-    registerCell,
-    moveFocus,
-    tap,
-    startDrag,
-    moveDrag,
     undo,
     restart,
     showHint,
@@ -76,17 +70,7 @@ export function Board({
       </BoardHeader>
       <HintMessage>{hintText && <HintText key={hintKey}>{hintText}</HintText>}</HintMessage>
       <BoardFrame>
-        <PuzzleGrid
-          size={size}
-          cells={cells}
-          solved={solved}
-          label={t("grid")}
-          registerCell={registerCell}
-          tap={tap}
-          moveFocus={moveFocus}
-          startDrag={startDrag}
-          moveDrag={moveDrag}
-        />
+        <PuzzleGrid grid={grid} />
         {solved && (
           <SolvedOverlay>
             <SolvedStar />
