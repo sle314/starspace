@@ -14,7 +14,7 @@ export function startStopwatch(now: number): Stopwatch {
  * is visible. Focus is not asked for, as phones may never send it back after a hidden tab;
  * a mark made on a visible page shows the player is there. */
 export function onMark(watch: Stopwatch | null, now: number, visible: boolean): Stopwatch {
-  if (!watch) return { counted: 0, since: visible ? now : null, stopped: false };
+  if (!watch) return { ...startStopwatch(now), since: visible ? now : null };
   return visible ? resumeStopwatch(watch, now) : watch;
 }
 
@@ -22,7 +22,7 @@ export function onMark(watch: Stopwatch | null, now: number, visible: boolean): 
 export function withEarlierTime(watch: Stopwatch | null, earlier: number, now: number): Stopwatch {
   return watch
     ? { ...watch, counted: watch.counted + earlier }
-    : { counted: earlier, since: now, stopped: false };
+    : { ...startStopwatch(now), counted: earlier };
 }
 
 export function pauseStopwatch(watch: Stopwatch, now: number): Stopwatch {

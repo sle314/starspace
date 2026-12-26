@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gridWithStars, SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
+import { gridWithStars, SMALL_REGIONS, SMALL_STARS } from "@/game/puzzle.fixture";
 import {
   type CellState,
   findConflicts,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BEYOND_REGIONS, HARD_REGIONS, SMALL_REGIONS, X_WING_PUZZLES } from "@/game/fixtures";
 import { generatePuzzle } from "@/game/generator";
 import { gradeOf, gradePuzzle, needsXWing, solveLogically } from "@/game/logic";
+import { BEYOND_REGIONS, HARD_REGIONS, SMALL_REGIONS, X_WING_PUZZLES } from "@/game/puzzle.fixture";
 import { solve } from "@/game/solver";
 import { ALL_FAMILIES, CLASSIC_FAMILIES } from "@/game/squeeze";
 

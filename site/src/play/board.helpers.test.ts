@@ -1,9 +1,9 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { newBoard, tapCell } from "@/game/board";
-import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
 import { getHint, type Hint, type HintKind } from "@/game/hints";
 import type { Puzzle } from "@/game/puzzle";
+import { SMALL_REGIONS, SMALL_STARS } from "@/game/puzzle.fixture";
 import { solutionGrid } from "@/game/solver";
 import {
   type BoardGuide,

@@ -219,7 +219,7 @@ export function hintText(hint: Hint, t: HintTranslate): string {
 }
 
 /** The regions, counted from 1, that a hint's message names, which the board highlights. */
-export function namedRegions(values: Record<string, HintValue>): number[] {
+function namedRegions(values: Record<string, HintValue>): number[] {
   return (["region", "blockedRegion", "otherRegion", "regions"] as const).flatMap((key) => {
     const value = values[key];
     if (value === undefined) return [];
@@ -247,7 +247,7 @@ export function edgesOf(
   };
 }
 
-export function gridCorner(row: number, col: number, size: number): GridCorner | null {
+function gridCorner(row: number, col: number, size: number): GridCorner | null {
   const last = size - 1;
   const vertical = row === 0 ? "top" : row === last ? "bottom" : null;
   const horizontal = col === 0 ? "left" : col === last ? "right" : null;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { crossCells, newBoard, restart, tapCell, undo } from "@/game/board";
-import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
+import { SMALL_REGIONS, SMALL_STARS } from "@/game/puzzle.fixture";
 
 describe("board", () => {
   it("cycles a cell through cross, star and empty", () => {

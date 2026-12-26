@@ -2,7 +2,7 @@ import type { Hint } from "@/game/hints";
 import { neighbours, type Position, positions, regionCells } from "@/game/puzzle";
 import { LESSON_PUZZLE } from "@/learn/lesson-puzzle";
 
-export type LessonPart = "rules" | "controls" | "techniques" | "finish";
+type LessonPart = "rules" | "controls" | "techniques" | "finish";
 
 /** A sentence under `learn.steps` in messages/en.json. */
 export type LessonMessage =

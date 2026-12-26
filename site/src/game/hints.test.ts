@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { type Board, newBoard, tapCell } from "@/game/board";
-import { gridWithStars, SMALL_REGIONS, SMALL_STARS, X_WING_PUZZLES } from "@/game/fixtures";
 import { generatePuzzle } from "@/game/generator";
 import { getHint, type Hint } from "@/game/hints";
 import { LEVELS, levelsAt } from "@/game/levels";
 import type { Puzzle } from "@/game/puzzle";
+import { gridWithStars, SMALL_REGIONS, SMALL_STARS, X_WING_PUZZLES } from "@/game/puzzle.fixture";
 import { type CellState, withAutoCrosses } from "@/game/rules";
 import { solutionGrid } from "@/game/solver";
 

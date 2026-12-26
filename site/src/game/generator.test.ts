@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { X_WING_PUZZLES } from "@/game/fixtures";
 import { generatePuzzle, LEVEL_STEPS, searchPuzzle, wantsXWing } from "@/game/generator";
 import { levelsAt } from "@/game/levels";
 import { gradePuzzle, needsXWing, solveLogically } from "@/game/logic";
 import { MAX_SIZE, MIN_SIZE } from "@/game/puzzle";
+import { X_WING_PUZZLES } from "@/game/puzzle.fixture";
 import { isSolved } from "@/game/rules";
 import { solve } from "@/game/solver";
 import { CLASSIC_FAMILIES } from "@/game/squeeze";

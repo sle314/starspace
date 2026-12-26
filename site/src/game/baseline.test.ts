@@ -1,10 +1,10 @@
 import { createTranslator } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { newBoard, tapCell } from "@/game/board";
-import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
 import { generatePuzzle } from "@/game/generator";
 import { getHint } from "@/game/hints";
 import type { Puzzle } from "@/game/puzzle";
+import { SMALL_REGIONS, SMALL_STARS } from "@/game/puzzle.fixture";
 import { solutionGrid } from "@/game/solver";
 import { messages } from "@/i18n/messages";
 import { hintText } from "@/play/board.helpers";

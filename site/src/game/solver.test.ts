@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SMALL_REGIONS, SMALL_STARS } from "@/game/fixtures";
+import { SMALL_REGIONS, SMALL_STARS } from "@/game/puzzle.fixture";
 import { solve } from "@/game/solver";
 
 describe("solve", () => {
