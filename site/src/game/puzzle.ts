@@ -18,6 +18,14 @@ export interface Puzzle {
   grade?: Grade;
 }
 
+/** What makes a puzzle again: its size, seed and level. */
+export interface PuzzleName {
+  size: number;
+  seed: number;
+  /** Null for a puzzle made as before levels. */
+  level: Level | null;
+}
+
 export const MIN_SIZE = 4;
 export const MAX_SIZE = 16;
 

@@ -1,4 +1,5 @@
-import type { PuzzleName, ShownPuzzle } from "@/play/game.helpers";
+import type { PuzzleName } from "@/game/puzzle";
+import type { ShownPuzzle } from "@/play/game.helpers";
 import { usePuzzleAddress } from "@/play/use-puzzle-address";
 
 /** Shows nothing; opens the puzzle the address names, or the menu when it names none. */

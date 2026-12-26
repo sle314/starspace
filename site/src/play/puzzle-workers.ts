@@ -1,9 +1,14 @@
-import type { GenerateRequest, GenerateResponse } from "@/game/generator-messages";
+import type { GenerateResponse } from "@/game/generator-messages";
 import type { Level } from "@/game/levels";
-import type { Puzzle } from "@/game/puzzle";
+import type { Puzzle, PuzzleName } from "@/game/puzzle";
 
-/** The error message of a job that was cancelled, which is not a failure. */
-export const CANCELLED = "puzzle_generation_cancelled";
+/** What a cancelled job rejects with, which is not a failure. */
+export class CancelledError extends Error {
+  constructor() {
+    super("puzzle_generation_cancelled");
+    this.name = "CancelledError";
+  }
+}
 
 export interface PuzzleJob {
   /** The first puzzle any worker makes; rejects when all of them fail. */
@@ -45,7 +50,7 @@ export function generateInWorkers(
     };
     cancel = () => {
       stop();
-      reject(new Error(CANCELLED));
+      reject(new CancelledError());
     };
     workers.forEach((worker, index) => {
       worker.onmessage = (event: MessageEvent<GenerateResponse>) => {
@@ -59,7 +64,7 @@ export function generateInWorkers(
       // A worker that fails to load reports no message.
       worker.onerror = (event) => fail(event.message || "puzzle_worker_failed");
       worker.onmessageerror = () => fail("puzzle_worker_failed");
-      const request: GenerateRequest = { size, seed: (seed + index) >>> 0, level };
+      const request: PuzzleName = { size, seed: (seed + index) >>> 0, level };
       worker.postMessage(request);
     });
   });

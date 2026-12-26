@@ -1,5 +1,5 @@
 import { effectiveLevel, LEVELS, type Level } from "@/game/levels";
-import { MAX_SIZE, MIN_SIZE, type Puzzle } from "@/game/puzzle";
+import { MAX_SIZE, MIN_SIZE, type Puzzle, type PuzzleName } from "@/game/puzzle";
 
 export const DEFAULT_SIZE = 5;
 
@@ -15,15 +15,12 @@ export function workerCount(size: number, cores: number | undefined): number {
   return cores >= 4 ? 2 : 1;
 }
 
-/** What makes a puzzle again: its size, seed and level (null for one made as before levels). */
-export interface PuzzleName {
-  size: number;
-  seed: number;
-  level: Level | null;
-}
-
 /** A puzzle as far as naming it goes: one on screen, or one an address asks for. */
 export type ShownPuzzle = Pick<Puzzle, "size" | "seed"> & { level?: Level | null };
+
+function samePuzzle(a: ShownPuzzle, b: ShownPuzzle): boolean {
+  return a.size === b.size && a.seed === b.seed && (a.level ?? null) === (b.level ?? null);
+}
 
 /** The address of a puzzle, so a reload or a shared link makes the same one again. */
 export function puzzleSearch({ size, seed, level }: ShownPuzzle): string {
@@ -68,11 +65,7 @@ export function addressAction(
   if (previous === search) return { type: "stay" };
   const requested = requestedPuzzle(search);
   if (requested) {
-    const isShown =
-      shown?.size === requested.size &&
-      shown.seed === requested.seed &&
-      (shown.level ?? null) === requested.level;
-    if (!isShown) return { type: "open", ...requested };
+    if (!shown || !samePuzzle(shown, requested)) return { type: "open", ...requested };
     // Back to the board on screen while another is being made: stop making that one.
     return busy ? { type: "keep" } : { type: "stay" };
   }

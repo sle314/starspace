@@ -1,17 +1,22 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Level } from "@/game/levels";
 import { effectiveLevel } from "@/game/levels";
-import { MAX_SIZE, MIN_SIZE, type Puzzle } from "@/game/puzzle";
+import { MAX_SIZE, MIN_SIZE, type Puzzle, type PuzzleName } from "@/game/puzzle";
 import {
   clampSize,
   DEFAULT_SIZE,
-  type PuzzleName,
   puzzleSearch,
   requestedPuzzle,
   workerCount,
 } from "@/play/game.helpers";
 import { chosenLevel, DEFAULT_LEVEL, storeLevel } from "@/play/level";
-import { CANCELLED, generateInWorkers, type PuzzleJob, randomSeed } from "@/play/puzzle-workers";
+import {
+  CancelledError,
+  generateInWorkers,
+  type PuzzleJob,
+  randomSeed,
+} from "@/play/puzzle-workers";
+import { errorMessage } from "@/shared/error-message";
 
 type Status = "idle" | "generating" | "failed";
 
@@ -48,13 +53,12 @@ export function useGame() {
         window.history.replaceState(null, "", puzzleSearch(made));
         return;
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        if (message === CANCELLED) return;
+        if (error instanceof CancelledError) return;
         console.warn("puzzle_generation_failed", {
           size: puzzleSize,
           seed: attempt,
           level,
-          message,
+          message: errorMessage(error),
         });
       }
     }

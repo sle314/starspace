@@ -1,6 +1,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { addressAction, type PuzzleName, type ShownPuzzle } from "@/play/game.helpers";
+import type { PuzzleName } from "@/game/puzzle";
+import { addressAction, type ShownPuzzle } from "@/play/game.helpers";
 
 /** Keeps the game on the puzzle the address names as it changes, as Back and Forward do:
  * `onOpen` makes a newly named puzzle, `onLeave` goes back to the menu, `onKeep` stops making
