@@ -1,6 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { Level } from "@/game/levels";
-import { effectiveLevel } from "@/game/levels";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { effectiveLevel, type Level } from "@/game/levels";
 import { MAX_SIZE, MIN_SIZE, type Puzzle, type PuzzleName } from "@/game/puzzle";
 import {
   clampSize,
@@ -9,7 +8,7 @@ import {
   requestedPuzzle,
   workerCount,
 } from "@/play/game.helpers";
-import { chosenLevel, DEFAULT_LEVEL, storeLevel } from "@/play/level";
+import { levelChoice } from "@/play/level";
 import {
   CancelledError,
   generateInWorkers,
@@ -23,7 +22,11 @@ type Status = "idle" | "generating" | "failed";
 export function useGame() {
   const [size, setSize] = useState(DEFAULT_SIZE);
   // The player's own choice, kept as it is when a size moves it to another level.
-  const [level, setLevel] = useState<Level>(DEFAULT_LEVEL);
+  const level = useSyncExternalStore(
+    levelChoice.subscribe,
+    levelChoice.getSnapshot,
+    levelChoice.getServerSnapshot,
+  );
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [returnedToMenu, setReturnedToMenu] = useState(false);
@@ -89,8 +92,6 @@ export function useGame() {
     const requested = requestedPuzzle(window.location.search);
     if (requested) open(requested);
   });
-  // Read after the first render, so the page prerendered with the default still matches.
-  useEffect(() => setLevel(chosenLevel()), []);
   useEffect(() => {
     openRequested();
     return () => job.current?.cancel();
@@ -109,10 +110,7 @@ export function useGame() {
     shrink: () => setSize((current) => clampSize(current - 1)),
     grow: () => setSize((current) => clampSize(current + 1)),
     level,
-    chooseLevel: (choice: Level) => {
-      setLevel(choice);
-      storeLevel(choice);
-    },
+    chooseLevel: levelChoice.set,
     start: () => void load(size, null, effectiveLevel(size, level)),
     // The menu's level, also on a board a link opened: that was someone else's pick.
     newPuzzle: () => {
