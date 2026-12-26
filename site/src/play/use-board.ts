@@ -1,4 +1,12 @@
-import { type KeyboardEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { type Board, newBoard } from "@/game/board";
 import { getHint, type Hint } from "@/game/hints";
 import type { Position, Puzzle } from "@/game/puzzle";
@@ -14,8 +22,10 @@ import {
   guideRefusal,
   type Refusal,
 } from "@/play/board.helpers";
+import type { GridView } from "@/play/puzzle-grid";
 import { useGridDrag } from "@/play/use-grid-drag";
 import { useStopwatch } from "@/play/use-stopwatch";
+import { useStableCallback } from "@/shared/use-stable-callback";
 
 /** A puzzle in play. With a `guide`, a lesson step decides which taps count (see `BoardGuide`)
  * and where the focus goes; without one, it is the play board. */
@@ -99,7 +109,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
   });
 
   const cellRefs = useRef(new Map<string, (element: HTMLButtonElement | null) => void>());
-  const cellRef = (row: number, col: number) => {
+  const cellRef = useCallback((row: number, col: number) => {
     const key = cellKey([row, col]);
     let ref = cellRefs.current.get(key);
     if (!ref) {
@@ -110,17 +120,17 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
       cellRefs.current.set(key, ref);
     }
     return ref;
-  };
+  }, []);
 
-  const moveFocus = (row: number, col: number, event: KeyboardEvent) => {
+  const moveFocus = useStableCallback((row: number, col: number, event: KeyboardEvent) => {
     drag.forgetDrag();
     const target = focusTarget(event.key, [row, col], puzzle.size);
     if (!target) return;
     event.preventDefault();
     focusCell(target);
-  };
+  });
 
-  const tap = (row: number, col: number) => {
+  const tap = useStableCallback((row: number, col: number) => {
     if (drag.swallowsClick()) return;
     setFocused([row, col]);
     const refused = guide && guideRefusal(guide, board.grid, [row, col]);
@@ -129,7 +139,9 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
       return;
     }
     act({ type: "tap", row, col });
-  };
+  });
+  const startDrag = useStableCallback(drag.startDrag);
+  const moveDrag = useStableCallback(drag.moveDrag);
 
   const shownHint = guide?.hint ?? hint;
   // Worked out again only when the board or what it shows changes, not on each clock tick.
@@ -139,20 +151,25 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
       : undefined;
     return boardCells(puzzle, board, shownHint, focused, t, guideView);
   }, [puzzle, board, shownHint, focused, t, guide, refusal]);
-  const view = boardView(puzzle, board, shownHint, stopwatch.elapsed, t);
-  return {
-    ...view,
-    grid: {
+  // The same bundle across clock ticks, so the memoised grid skips them.
+  const grid: GridView = useMemo(
+    () => ({
       size: puzzle.size,
       cells,
-      solved: view.solved,
+      solved: board.solved,
       label: t("grid"),
       cellRef,
       tap,
       moveFocus,
-      startDrag: drag.startDrag,
-      moveDrag: drag.moveDrag,
-    },
+      startDrag,
+      moveDrag,
+    }),
+    [puzzle.size, cells, board.solved, t, cellRef, tap, moveFocus, startDrag, moveDrag],
+  );
+  const view = boardView(puzzle, board, shownHint, stopwatch.elapsed, t);
+  return {
+    ...view,
+    grid,
     board,
     refusal,
     hintKey,
