@@ -1,4 +1,4 @@
-import { makeGrid, type Position } from "@/game/puzzle";
+import { makeGrid, type Position, setAt } from "@/game/puzzle";
 import type { CellState } from "@/game/rules";
 
 /** A 5 × 5 layout with one solution (made by `generatePuzzle(5, 11)`). */
@@ -48,6 +48,6 @@ export const BEYOND_REGIONS = [
 /** A 5 × 5 grid with stars in `stars` and every other cell empty. */
 export function gridWithStars(stars: readonly Position[]): CellState[][] {
   const grid = makeGrid<CellState>(5, "empty");
-  for (const [row, col] of stars) (grid[row] as CellState[])[col] = "star";
+  for (const [row, col] of stars) setAt(grid, row, col, "star");
   return grid;
 }

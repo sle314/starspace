@@ -1,4 +1,4 @@
-import { at, makeGrid, type Position } from "@/game/puzzle";
+import { at, makeGrid, type Position, samePosition, setAt } from "@/game/puzzle";
 import {
   type CellState,
   findConflicts,
@@ -40,11 +40,11 @@ function settle(marks: CellState[][], regions: number[][]) {
 export function tapCell(board: Board, regions: number[][], row: number, col: number): Board {
   if (board.solved) return board;
   const marks = withoutAutoCrosses(board.grid);
-  const line = marks[row] as CellState[];
   const next = nextMark(at(board.grid, row, col));
-  const joinsCross = next === "star" && board.crossed?.[0] === row && board.crossed[1] === col;
+  const joinsCross =
+    next === "star" && board.crossed !== null && samePosition(board.crossed, [row, col]);
   const before = marks.map((cells) => [...cells]);
-  line[col] = next;
+  setAt(marks, row, col, next);
   return {
     ...settle(marks, regions),
     moves: board.moves + 1,
@@ -60,7 +60,7 @@ export function crossCells(board: Board, regions: number[][], cells: readonly Po
   if (board.solved || fresh.length === 0) return board;
   const marks = withoutAutoCrosses(board.grid);
   const before = marks.map((line) => [...line]);
-  for (const [row, col] of fresh) (marks[row] as CellState[])[col] = "cross";
+  for (const [row, col] of fresh) setAt(marks, row, col, "cross");
   return {
     ...settle(marks, regions),
     moves: board.moves + 1,

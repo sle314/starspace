@@ -1,5 +1,5 @@
 import type { Hint } from "@/game/hints";
-import type { Position } from "@/game/puzzle";
+import { neighbours, type Position, positions, regionCells } from "@/game/puzzle";
 import { LESSON_PUZZLE } from "@/learn/lesson-puzzle";
 
 export type LessonPart = "rules" | "controls" | "techniques" | "finish";
@@ -43,19 +43,8 @@ export type LessonStep =
   | (StepBase & { kind: "play"; message: LessonMessage });
 
 const SIZE = LESSON_PUZZLE.size;
-const span = Array.from({ length: SIZE }, (_, index) => index);
-const rowCells = (row: number): Position[] => span.map((col) => [row, col]);
-const columnCells = (col: number): Position[] => span.map((row) => [row, col]);
-const regionCells = (region: number): Position[] =>
-  span.flatMap((row) =>
-    span.flatMap((col): Position[] =>
-      LESSON_PUZZLE.regions[row]?.[col] === region ? [[row, col]] : [],
-    ),
-  );
-const around = ([row, col]: Position): Position[] =>
-  [-1, 0, 1].flatMap((dr) =>
-    [-1, 0, 1].flatMap((dc): Position[] => (dr || dc ? [[row + dr, col + dc]] : [])),
-  );
+const rowCells = (row: number) => positions(SIZE).filter(([r]) => r === row);
+const columnCells = (col: number) => positions(SIZE).filter(([, c]) => c === col);
 
 const hintStep = (id: string, hint: Hint, idea: LessonIdea | null): LessonStep => ({
   id,
@@ -83,7 +72,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
     id: "region",
     part: "rules",
     kind: "read",
-    highlight: regionCells(5),
+    highlight: regionCells(LESSON_PUZZLE.regions, 5),
     message: "region",
     spot: null,
   },
@@ -91,7 +80,7 @@ export const LESSON_STEPS: readonly LessonStep[] = [
     id: "touch",
     part: "rules",
     kind: "read",
-    highlight: around([3, 4]),
+    highlight: neighbours([3, 4], SIZE),
     message: "touch",
     spot: [3, 4],
   },

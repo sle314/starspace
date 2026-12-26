@@ -1,4 +1,4 @@
-import { at, makeGrid, type Position, touches } from "@/game/puzzle";
+import { at, makeGrid, type Position, setAt, touches } from "@/game/puzzle";
 
 /** What a cell shows. `auto-cross` is a cell ruled out by a star, which the player never set. */
 export type CellState = "empty" | "cross" | "star" | "auto-cross";
@@ -46,7 +46,7 @@ export function withAutoCrosses(grid: CellState[][], regions: number[][]): CellS
   const result = withoutAutoCrosses(grid);
   for (const star of starsOf(result)) {
     for (const [r, c] of ruledOutBy(regions, star)) {
-      if (at(result, r, c) === "empty") (result[r] as CellState[])[c] = "auto-cross";
+      if (at(result, r, c) === "empty") setAt(result, r, c, "auto-cross");
     }
   }
   return result;
@@ -64,8 +64,8 @@ export function findConflicts(grid: CellState[][], regions: number[][]): boolean
         at(regions, a[0], a[1]) === at(regions, b[0], b[1]) ||
         touches(a, b);
       if (clash) {
-        (conflicts[a[0]] as boolean[])[a[1]] = true;
-        (conflicts[b[0]] as boolean[])[b[1]] = true;
+        setAt(conflicts, ...a, true);
+        setAt(conflicts, ...b, true);
       }
     }
   });

@@ -1,4 +1,4 @@
-import { at, type Position, touches } from "@/game/puzzle";
+import { at, type Position, positions, samePosition, touches } from "@/game/puzzle";
 import { type CellState, starsOf } from "@/game/rules";
 import { ALL_FAMILIES, findSqueeze, isClassic, type Partition, type Squeeze } from "@/game/squeeze";
 
@@ -74,10 +74,6 @@ export function getHint(
   );
 }
 
-function cells(size: number): Position[] {
-  return Array.from({ length: size * size }, (_, i) => [Math.floor(i / size), i % size] as const);
-}
-
 function hint(
   [row, col]: Position,
   action: Hint["action"],
@@ -93,7 +89,7 @@ function misplacedStar(solution: boolean[][], regions: number[][], { stars }: Pl
   const [row, col] = wrong;
   // Explains with the first rule it breaks against another star, as a player would check.
   for (const other of stars) {
-    if (other[0] === row && other[1] === col) continue;
+    if (samePosition(other, wrong)) continue;
     if (touches(other, wrong)) {
       return hint(wrong, "cross", "misplacedTouching", {
         otherRow: other[0] + 1,
@@ -111,7 +107,7 @@ function misplacedStar(solution: boolean[][], regions: number[][], { stars }: Pl
 
 /** A player's cross on a star of the solution would mislead every deduction after it. */
 function crossedSolutionCell(grid: CellState[][], solution: boolean[][]): Hint | null {
-  const cell = cells(grid.length).find(
+  const cell = positions(grid.length).find(
     ([r, c]) => at(solution, r, c) && at(grid, r, c) === "cross",
   );
   return cell ? hint(cell, "star", "reveal") : null;
@@ -130,7 +126,7 @@ function open(grid: CellState[][], regions: number[][], placed: Placed, cell: Po
 }
 
 function crossByElimination(grid: CellState[][], regions: number[][], placed: Placed) {
-  for (const cell of cells(grid.length)) {
+  for (const cell of positions(grid.length)) {
     if (!open(grid, regions, placed, cell)) continue;
     const blocked = wouldBlock(grid, regions, placed, cell);
     if (blocked) return hint(cell, "cross", blocked.kind, blocked.values);
@@ -157,7 +153,7 @@ function wouldBlock(
     !placed.cols.has(c) &&
     !placed.regions.has(at(regions, r, c)) &&
     !touches(cell, [r, c]);
-  const all = cells(size);
+  const all = positions(size);
 
   for (let r = 0; r < size; r++) {
     if (r === row || placed.rows.has(r)) continue;
@@ -183,7 +179,7 @@ function wouldBlock(
 /** Cells where a star could still go, for every region that has none yet. */
 function regionCandidates(grid: CellState[][], regions: number[][], placed: Placed) {
   const byRegion = new Map<number, Position[]>();
-  for (const cell of cells(grid.length)) {
+  for (const cell of positions(grid.length)) {
     if (!open(grid, regions, placed, cell)) continue;
     const region = at(regions, ...cell);
     byRegion.set(region, [...(byRegion.get(region) ?? []), cell]);
@@ -193,7 +189,7 @@ function regionCandidates(grid: CellState[][], regions: number[][], placed: Plac
 
 function onlyCellLeft(grid: CellState[][], regions: number[][], placed: Placed): Hint | null {
   const size = grid.length;
-  const openCells = cells(size).filter((cell) => open(grid, regions, placed, cell));
+  const openCells = positions(size).filter((cell) => open(grid, regions, placed, cell));
   for (let row = 0; row < size; row++) {
     if (placed.rows.has(row)) continue;
     const inRow = openCells.filter(([r]) => r === row);
@@ -305,6 +301,8 @@ function listValues({ family, units, lines }: Squeeze): Record<string, HintValue
 }
 
 function revealStar(grid: CellState[][], solution: boolean[][]): Hint | null {
-  const cell = cells(grid.length).find(([r, c]) => at(solution, r, c) && at(grid, r, c) !== "star");
+  const cell = positions(grid.length).find(
+    ([r, c]) => at(solution, r, c) && at(grid, r, c) !== "star",
+  );
   return cell ? hint(cell, "star", "reveal") : null;
 }

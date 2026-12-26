@@ -1,4 +1,4 @@
-import { at, makeGrid, type Position } from "@/game/puzzle";
+import { at, makeGrid, type Position, regionCells, setAt, unitsOf } from "@/game/puzzle";
 import { ruledOutBy } from "@/game/rules";
 import { ALL_FAMILIES, findSqueeze, isClassic, type SqueezeFamily } from "@/game/squeeze";
 import { spend, type Work } from "@/game/work";
@@ -58,7 +58,7 @@ export function solveLogically(
     squeezeWork.limit = maxSteps - work.steps;
     const squeeze = findSqueeze(open, regions, families, squeezeWork);
     if (!squeeze) return result(false);
-    for (const [row, col] of squeeze.cells) (open[row] as boolean[])[col] = false;
+    for (const [row, col] of squeeze.cells) setAt(open, row, col, false);
     squeezes.push(squeeze.family);
   }
 }
@@ -84,12 +84,6 @@ export function needsXWing({ squeezes }: LogicalSolve): boolean {
   );
 }
 
-/** The ids of a cell's row, column and region: rows are 0…size-1, then columns, then regions. */
-function unitsOf(regions: number[][], [row, col]: Position): [number, number, number] {
-  const size = regions.length;
-  return [row, size + col, 2 * size + at(regions, row, col)];
-}
-
 function openCounts(open: boolean[][], regions: number[][]): number[] {
   const counts = Array<number>(regions.length * 3).fill(0);
   open.forEach((line, row) => {
@@ -108,7 +102,7 @@ function placeSingle(open: boolean[][], regions: number[][], stars: Position[]):
     for (let col = 0; col < open.length; col++) {
       if (!at(open, row, col)) continue;
       if (!unitsOf(regions, [row, col]).some((unit) => counts[unit] === 1)) continue;
-      for (const [r, c] of ruledOutBy(regions, [row, col])) (open[r] as boolean[])[c] = false;
+      for (const [r, c] of ruledOutBy(regions, [row, col])) setAt(open, r, c, false);
       stars.push([row, col]);
       return true;
     }
@@ -139,7 +133,7 @@ function crossBlockers(open: boolean[][], regions: number[][], work: Work): bool
         });
       });
       if (blocks) {
-        (open[row] as boolean[])[col] = false;
+        setAt(open, row, col, false);
         crossed = true;
       }
     }
@@ -152,12 +146,7 @@ function crossBesideConfinedRegion(open: boolean[][], regions: number[][]): bool
   const size = regions.length;
   let crossed = false;
   for (let region = 0; region < size; region++) {
-    const cells: Position[] = [];
-    open.forEach((line, row) => {
-      line.forEach((isOpen, col) => {
-        if (isOpen && at(regions, row, col) === region) cells.push([row, col]);
-      });
-    });
+    const cells = regionCells(regions, region).filter(([row, col]) => at(open, row, col));
     const [first] = cells;
     if (!first) continue;
     const inRow = cells.every(([row]) => row === first[0]);
@@ -168,7 +157,7 @@ function crossBesideConfinedRegion(open: boolean[][], regions: number[][]): bool
       if (inColumn) targets.push([i, first[1]]);
       for (const [row, col] of targets) {
         if (at(open, row, col) && at(regions, row, col) !== region) {
-          (open[row] as boolean[])[col] = false;
+          setAt(open, row, col, false);
           crossed = true;
         }
       }

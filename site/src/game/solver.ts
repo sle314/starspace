@@ -1,4 +1,4 @@
-import { inGrid, makeGrid, type Position } from "@/game/puzzle";
+import { inGrid, makeGrid, type Position, setAt, unitsOf } from "@/game/puzzle";
 
 export interface Solutions {
   /** Up to `maxSolutions` solutions, each a star per row in row order. */
@@ -24,21 +24,18 @@ export function solve(
   const cellCount = size * size;
   // Units are the rows, then the columns, then the regions: lists of cell indexes.
   const units: number[][] = Array.from({ length: size * 3 }, () => []);
-  const unitsOf: number[][] = [];
+  const cellUnits: number[][] = [];
   const ruledOutBy: number[][] = [];
   for (let cell = 0; cell < cellCount; cell++) {
-    const row = Math.floor(cell / size);
-    const col = cell % size;
-    const region = (regions[row] as number[])[col] as number;
-    const own = [row, size + col, size * 2 + region];
+    const own = unitsOf(regions, [Math.floor(cell / size), cell % size]);
     for (const unit of own) units[unit]?.push(cell);
-    unitsOf.push(own);
+    cellUnits.push(own);
   }
   for (let cell = 0; cell < cellCount; cell++) {
     const row = Math.floor(cell / size);
     const col = cell % size;
     const ruled = new Set<number>();
-    for (const unit of unitsOf[cell] as number[])
+    for (const unit of cellUnits[cell] as number[])
       for (const other of units[unit] as number[]) ruled.add(other);
     for (let r = row - 1; r <= row + 1; r++) {
       for (let c = col - 1; c <= col + 1; c++) {
@@ -56,7 +53,7 @@ export function solve(
   function place(open: Uint8Array, done: Uint8Array, stars: number[], cell: number): void {
     stars.push(cell);
     open[cell] = 0;
-    for (const unit of unitsOf[cell] as number[]) done[unit] = 1;
+    for (const unit of cellUnits[cell] as number[]) done[unit] = 1;
     for (const other of ruledOutBy[cell] as number[]) open[other] = 0;
   }
 
@@ -132,6 +129,6 @@ export function solve(
 
 export function solutionGrid(size: number, stars: readonly Position[]): boolean[][] {
   const grid = makeGrid(size, false);
-  for (const [row, col] of stars) (grid[row] as boolean[])[col] = true;
+  for (const [row, col] of stars) setAt(grid, row, col, true);
   return grid;
 }

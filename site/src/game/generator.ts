@@ -1,23 +1,10 @@
 import { offersLevel } from "@/game/levels";
 import { type Grade, gradeOf, LEVELS, type Level, needsXWing, solveLogically } from "@/game/logic";
-import { at, inGrid, makeGrid, type Position, type Puzzle } from "@/game/puzzle";
+import { at, makeGrid, type Position, type Puzzle, setAt, sides } from "@/game/puzzle";
 import { type Random, seededRandom, shuffle } from "@/game/random";
 import { solutionGrid, solve } from "@/game/solver";
 import { ALL_FAMILIES, CLASSIC_FAMILIES } from "@/game/squeeze";
 import { spend, type Work } from "@/game/work";
-
-const SIDES = [
-  [-1, 0],
-  [1, 0],
-  [0, -1],
-  [0, 1],
-] as const;
-
-function besideCells(size: number, [row, col]: Position): Position[] {
-  return SIDES.map(([dr, dc]) => [row + dr, col + dc] as const).filter(([r, c]) =>
-    inGrid(size, r, c),
-  );
-}
 
 /** A random answer: one star per row and column, none touching. Row `i`'s star is `[i, col]`. */
 export function randomStars(size: number, random: Random): Position[] {
@@ -48,8 +35,8 @@ export function growRegions(size: number, stars: Position[], random: Random): nu
   const grid = makeGrid(size, -1);
   const regionSizes = Array<number>(size).fill(1);
   const frontiers = stars.map((star, region) => {
-    (grid[star[0]] as number[])[star[1]] = region;
-    return besideCells(size, star);
+    setAt(grid, ...star, region);
+    return sides(star, size);
   });
 
   let assigned = size;
@@ -64,11 +51,11 @@ export function growRegions(size: number, stars: Position[], random: Random): nu
       shuffle(frontier, random);
       for (let cell = frontier.pop(); cell; cell = frontier.pop()) {
         if (at(grid, ...cell) !== -1) continue;
-        (grid[cell[0]] as number[])[cell[1]] = region;
+        setAt(grid, ...cell, region);
         regionSizes[region] = (regionSizes[region] as number) + 1;
         assigned++;
         grew = true;
-        frontier.push(...besideCells(size, cell).filter((next) => at(grid, ...next) === -1));
+        frontier.push(...sides(cell, size).filter((next) => at(grid, ...next) === -1));
         break;
       }
     }
@@ -216,7 +203,7 @@ function refills(
 /** The regions beside `cell` other than its own, in random order. */
 function neighbourRegions(regions: number[][], cell: Position, random: Random): number[] {
   const own = at(regions, ...cell);
-  const found = new Set(besideCells(regions.length, cell).map((next) => at(regions, ...next)));
+  const found = new Set(sides(cell, regions.length).map((next) => at(regions, ...next)));
   found.delete(own);
   const list = [...found];
   shuffle(list, random);
@@ -238,7 +225,7 @@ function borderCells(
   regions.forEach((line, row) => {
     line.forEach((value, col) => {
       if (value !== region) return;
-      for (const next of besideCells(size, [row, col])) {
+      for (const next of sides([row, col], size)) {
         const id = next[0] * size + next[1];
         if (seen.has(id) || at(regions, ...next) === region || at(answer, ...next)) continue;
         seen.add(id);
@@ -279,7 +266,7 @@ function moveCell(regions: number[][], answer: boolean[][], cell: Position, to: 
   const size = regions.length;
   const from = at(regions, ...cell);
   const moved = regions.map((line) => [...line]);
-  (moved[cell[0]] as number[])[cell[1]] = to;
+  setAt(moved, ...cell, to);
   const kept = reachable(moved, answerStarOf(moved, answer, from));
   moved.forEach((line, row) => {
     line.forEach((region, col) => {
@@ -306,7 +293,7 @@ function reachable(regions: number[][], start: Position): Set<number> {
   const seen = new Set([start[0] * size + start[1]]);
   const queue: Position[] = [start];
   for (let next = queue.pop(); next; next = queue.pop()) {
-    for (const cell of besideCells(size, next)) {
+    for (const cell of sides(next, size)) {
       const id = cell[0] * size + cell[1];
       if (at(regions, ...cell) === region && !seen.has(id)) {
         seen.add(id);

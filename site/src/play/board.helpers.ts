@@ -1,7 +1,7 @@
 import { type Board, crossCells, restart, tapCell, undo } from "@/game/board";
 import type { Hint, HintKind, HintValue } from "@/game/hints";
 import type { Level } from "@/game/logic";
-import { at, type Position, type Puzzle } from "@/game/puzzle";
+import { at, inGrid, type Position, type Puzzle, samePosition } from "@/game/puzzle";
 import { type CellState, nextMark } from "@/game/rules";
 import { locale, type Translate } from "@/i18n";
 import { formatElapsed } from "@/play/stopwatch.helpers";
@@ -104,8 +104,8 @@ export interface GuideView {
  * or the tap would make the wrong mark there. */
 export type Refusal = "read" | "elsewhere" | "wrongMark";
 
-const includesCell = (cells: readonly Position[], [row, col]: Position) =>
-  cells.some(([r, c]) => r === row && c === col);
+const includesCell = (cells: readonly Position[], cell: Position) =>
+  cells.some((other) => samePosition(other, cell));
 
 /** Why `guide` refuses a tap on `cell`, or null when it allows it. A tap is judged by the
  * state it leaves: on the way to a star, the cross in between is progress. */
@@ -165,7 +165,7 @@ export function cellAt(
 ): Position | null {
   const row = Math.floor(((y - box.top) / box.height) * size);
   const col = Math.floor(((x - box.left) / box.width) * size);
-  return row >= 0 && row < size && col >= 0 && col < size ? [row, col] : null;
+  return inGrid(size, row, col) ? [row, col] : null;
 }
 
 /** A drag's path once the pointer is over `cell`. A pointer can skip cells between two
@@ -278,13 +278,14 @@ export function boardView(
   };
   const cells: CellView[] = puzzle.regions.flatMap((line, row) =>
     line.map((region, col) => {
-      const key = cellKey([row, col]);
+      const cell = [row, col] as const;
+      const key = cellKey(cell);
       const state = at(board.grid, row, col);
       const conflict = at(board.conflicts, row, col);
-      const guided = includesCell(guide.cells, [row, col]);
+      const guided = includesCell(guide.cells, cell);
       const ringed =
-        (hint?.row === row && hint.col === col) ||
-        (guide.spot?.[0] === row && guide.spot[1] === col);
+        (hint !== null && samePosition([hint.row, hint.col], cell)) ||
+        (guide.spot !== null && samePosition(guide.spot, cell));
       // Cells a step asks the player to mark get the hint's ring, so they stand out most.
       const hinted = ringed || (guide.marking && guided);
       const stateText = t(`state.${conflict ? "conflict" : STATE_KEYS[state]}`);
@@ -300,11 +301,8 @@ export function boardView(
         hinted,
         highlighted: lit(row, col),
         highlightEdges: lit(row, col) ? edgesOf(lit, row, col) : null,
-        refused:
-          guide.refused?.cell[0] === row && guide.refused.cell[1] === col
-            ? guide.refused.key
-            : null,
-        tabIndex: focused[0] === row && focused[1] === col ? 0 : -1,
+        refused: guide.refused && samePosition(guide.refused.cell, cell) ? guide.refused.key : null,
+        tabIndex: samePosition(focused, cell) ? 0 : -1,
         label: t(ringed ? "cellHinted" : guided ? "cellHighlighted" : "cell", {
           row: row + 1,
           col: col + 1,
