@@ -33,7 +33,7 @@ or {
     JsxString(),
     JsTemplateChunkElement()
   } as $classes where {
-    $classes <: r"(?s).*\b(?:text|leading|tracking)-\[[^\]]*\dpx\].*",
+    $classes <: r"(?s).*\b(?:text|leading|tracking)-\[[^\]]*\dpx[^\]]*\].*",
     register_diagnostic(span=$classes, message="Size text in rem, not px, so it follows the browser's font setting")
   },
   TsPropertySignatureTypeMember(name=$name) where {

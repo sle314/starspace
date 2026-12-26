@@ -65,6 +65,11 @@ const reported: Record<string, [message: string, source: string]> = {
     `
     export function Label({ children }: { children: string }) { return <span className="text-[13px] leading-[18px]">{children}</span>; }`,
   ],
+  "src/px-clamp.style.tsx": [
+    PX_TEXT,
+    `
+    export function Title({ children }: { children: string }) { return <h1 className="text-[clamp(1rem,12px,2rem)]">{children}</h1>; }`,
+  ],
   "src/state.tsx": [
     HOOK_IN_COMPONENT,
     `
