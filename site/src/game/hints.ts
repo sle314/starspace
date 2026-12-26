@@ -1,5 +1,5 @@
 import { at, type Position, positions, samePosition, touches } from "@/game/puzzle";
-import { type CellState, starsOf } from "@/game/rules";
+import { type CellState, clashes, starsOf } from "@/game/rules";
 import { ALL_FAMILIES, findSqueeze, isClassic, type Partition, type Squeeze } from "@/game/squeeze";
 
 /** Why a hint follows; each kind has a message under `board.hints` in messages/en.json. */
@@ -113,14 +113,18 @@ function crossedSolutionCell(grid: CellState[][], solution: boolean[][]): Hint |
   return cell ? hint(cell, "star", "reveal") : null;
 }
 
+/** Whether no placed star shares the cell's row, column or region. */
+function outsidePlaced(regions: number[][], placed: Placed, [row, col]: Position) {
+  return (
+    !placed.rows.has(row) && !placed.cols.has(col) && !placed.regions.has(at(regions, row, col))
+  );
+}
+
 /** Whether a star could still go in this cell, given the stars already placed. */
 function open(grid: CellState[][], regions: number[][], placed: Placed, cell: Position) {
-  const [row, col] = cell;
   return (
-    at(grid, row, col) === "empty" &&
-    !placed.rows.has(row) &&
-    !placed.cols.has(col) &&
-    !placed.regions.has(at(regions, row, col)) &&
+    at(grid, ...cell) === "empty" &&
+    outsidePlaced(regions, placed, cell) &&
     !placed.stars.some((star) => touches(star, cell))
   );
 }
@@ -144,15 +148,10 @@ function wouldBlock(
   const size = grid.length;
   const [row, col] = cell;
   const region = at(regions, row, col);
-  const candidate = ([r, c]: Position) =>
-    at(grid, r, c) === "empty" &&
-    r !== row &&
-    c !== col &&
-    at(regions, r, c) !== region &&
-    !placed.rows.has(r) &&
-    !placed.cols.has(c) &&
-    !placed.regions.has(at(regions, r, c)) &&
-    !touches(cell, [r, c]);
+  const candidate = (other: Position) =>
+    at(grid, ...other) === "empty" &&
+    outsidePlaced(regions, placed, other) &&
+    !clashes(regions, cell, other);
   const all = positions(size);
 
   for (let r = 0; r < size; r++) {

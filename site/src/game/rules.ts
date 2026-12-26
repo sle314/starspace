@@ -1,4 +1,4 @@
-import { at, makeGrid, type Position, setAt, touches } from "@/game/puzzle";
+import { at, makeGrid, type Position, positions, setAt, touches } from "@/game/puzzle";
 
 /** What a cell shows. `auto-cross` is a cell ruled out by a star, which the player never set. */
 export type CellState = "empty" | "cross" | "star" | "auto-cross";
@@ -26,19 +26,20 @@ export function withoutAutoCrosses(grid: CellState[][]): CellState[][] {
   return grid.map((line) => line.map((state) => (state === "auto-cross" ? "empty" : state)));
 }
 
+/** Whether stars in `a` and `b` break a rule together: same row, column or region, or
+ * touching. A cell clashes with itself. */
+export function clashes(regions: number[][], a: Position, b: Position): boolean {
+  return (
+    a[0] === b[0] ||
+    a[1] === b[1] ||
+    touches(a, b) ||
+    at(regions, a[0], a[1]) === at(regions, b[0], b[1])
+  );
+}
+
 /** The cells a star in `cell` rules out (row, column, region, neighbours), `cell` included. */
 export function ruledOutBy(regions: number[][], cell: Position): Position[] {
-  const size = regions.length;
-  const [row, col] = cell;
-  const region = at(regions, row, col);
-  const cells: Position[] = [];
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      const near = Math.abs(r - row) <= 1 && Math.abs(c - col) <= 1;
-      if (r === row || c === col || near || at(regions, r, c) === region) cells.push([r, c]);
-    }
-  }
-  return cells;
+  return positions(regions.length).filter((other) => clashes(regions, cell, other));
 }
 
 /** Rules out every empty cell that shares a row, column or region with a star, or touches one. */
@@ -58,12 +59,7 @@ export function findConflicts(grid: CellState[][], regions: number[][]): boolean
   const stars = starsOf(grid);
   stars.forEach((a, i) => {
     for (const b of stars.slice(i + 1)) {
-      const clash =
-        a[0] === b[0] ||
-        a[1] === b[1] ||
-        at(regions, a[0], a[1]) === at(regions, b[0], b[1]) ||
-        touches(a, b);
-      if (clash) {
+      if (clashes(regions, a, b)) {
         setAt(conflicts, ...a, true);
         setAt(conflicts, ...b, true);
       }
@@ -74,12 +70,9 @@ export function findConflicts(grid: CellState[][], regions: number[][]): boolean
 
 /** One star in every row, column and region, and none touching. */
 export function isSolved(grid: CellState[][], regions: number[][]): boolean {
-  const size = grid.length;
   const stars = starsOf(grid);
-  if (stars.length !== size) return false;
-  const distinct = (values: number[]) => new Set(values).size === size;
-  if (!distinct(stars.map(([row]) => row))) return false;
-  if (!distinct(stars.map(([, col]) => col))) return false;
-  if (!distinct(stars.map(([row, col]) => at(regions, row, col)))) return false;
-  return !stars.some((a, i) => stars.slice(i + 1).some((b) => touches(a, b)));
+  return (
+    stars.length === grid.length &&
+    !stars.some((a, i) => stars.slice(i + 1).some((b) => clashes(regions, a, b)))
+  );
 }
