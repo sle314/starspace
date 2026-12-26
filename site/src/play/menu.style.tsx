@@ -147,7 +147,7 @@ export function StartButton(
 
 export function StartIcon({ generating }: { generating: boolean }) {
   return generating ? (
-    <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+    <LoaderCircle aria-hidden="true" className="animate-spin" />
   ) : (
     <Star aria-hidden="true" />
   );

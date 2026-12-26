@@ -43,7 +43,7 @@ export function GridFrame({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       className={cn(
-        "m-0 grid touch-pinch-zoom select-none w-full min-w-0 border-0 p-0 overflow-hidden rounded-xl shadow-lg ring-2 ring-grid-line transition-opacity duration-300 animate-in fade-in zoom-in-95 motion-reduce:animate-none",
+        "m-0 grid touch-pinch-zoom select-none w-full min-w-0 border-0 p-0 overflow-hidden rounded-xl shadow-lg ring-2 ring-grid-line transition-opacity duration-300 animate-in fade-in zoom-in-95",
         COLUMNS[size],
         solved && "opacity-85",
       )}
@@ -177,11 +177,11 @@ export function CellButton({
         // the borders alike and drop the wash, so an outline marks the group there.
         highlight &&
           "bg-[linear-gradient(oklch(1_0_0/0.15),oklch(1_0_0/0.15))] forced-colors:outline-2 forced-colors:-outline-offset-4 forced-colors:outline-[Highlight] forced-colors:outline-solid",
-        refused !== null && [SHAKES[refused % SHAKES.length], "motion-reduce:animate-none"],
+        refused !== null && SHAKES[refused % SHAKES.length],
         // Forced colours drop the shadow too: a dashed square inside the cell marks it there,
         // clear of the region's outline at the edge.
         hinted &&
-          "after:pointer-events-none after:absolute after:inset-0 after:animate-pulse after:shadow-[inset_0_0_0_2px_var(--star)] motion-reduce:after:animate-none forced-colors:after:inset-2 forced-colors:after:border-[3px] forced-colors:after:border-dashed forced-colors:after:border-[CanvasText]",
+          "after:pointer-events-none after:absolute after:inset-0 after:animate-pulse after:shadow-[inset_0_0_0_2px_var(--star)] forced-colors:after:inset-2 forced-colors:after:border-[3px] forced-colors:after:border-dashed forced-colors:after:border-[CanvasText]",
       )}
     >
       {children}
@@ -203,7 +203,7 @@ export function CellMark({
       <Star
         aria-hidden="true"
         className={cn(
-          "size-2/3 stroke-[1.5] text-star-outline drop-shadow-md transition-transform duration-150 animate-in zoom-in-50 spin-in-45 motion-reduce:animate-none",
+          "size-2/3 stroke-[1.5] text-star-outline drop-shadow-md transition-transform duration-150 animate-in zoom-in-50 spin-in-45",
           conflict ? "fill-star-conflict animate-shake" : "fill-star",
           solved && "scale-110",
         )}
@@ -216,7 +216,7 @@ export function CellMark({
     <X
       aria-hidden="true"
       strokeWidth={3}
-      className="size-[45%] text-cross drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)] animate-in fade-in zoom-in-75 duration-100 motion-reduce:animate-none forced-colors:text-[CanvasText] forced-colors:drop-shadow-none"
+      className="size-[45%] text-cross drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)] animate-in fade-in zoom-in-75 duration-100 forced-colors:text-[CanvasText] forced-colors:drop-shadow-none"
     />
   );
 }

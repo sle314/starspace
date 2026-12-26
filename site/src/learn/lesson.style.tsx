@@ -86,7 +86,7 @@ export function RefusalNote({ children }: { children: ReactNode }) {
 }
 
 export function RefusalText({ children }: { children: string }) {
-  return <span className="block animate-in fade-in motion-reduce:animate-none">{children}</span>;
+  return <span className="block animate-in fade-in">{children}</span>;
 }
 
 export function LessonHintText({ children }: { children: string }) {

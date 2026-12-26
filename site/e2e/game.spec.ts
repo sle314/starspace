@@ -310,7 +310,9 @@ test.describe("with motion reduced, so no cross is caught mid-animation", () => 
     await expect(own).toHaveAccessibleName(/, crossed out$/);
     await expect(ruledOut).toHaveAccessibleName(/, ruled out$/);
     const look = (button: typeof own) =>
-      button.locator("svg").evaluate((mark) => {
+      button.locator("svg").evaluate(async (mark) => {
+        // Reduced motion still runs each animation, for a moment, to its last frame.
+        await Promise.all(mark.getAnimations().map((animation) => animation.finished));
         const style = getComputedStyle(mark);
         const box = mark.getBoundingClientRect();
         return {

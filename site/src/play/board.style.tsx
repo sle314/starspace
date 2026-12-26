@@ -80,13 +80,13 @@ export function SolvedStar() {
   return (
     <Star
       aria-hidden="true"
-      className="size-12 fill-star stroke-[1.5] text-star-outline drop-shadow-lg animate-in zoom-in-0 spin-in-180 duration-500 motion-reduce:animate-none"
+      className="size-12 fill-star stroke-[1.5] text-star-outline drop-shadow-lg animate-in zoom-in-0 spin-in-180 duration-500"
     />
   );
 }
 
 export function GeneratingIcon() {
-  return <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />;
+  return <LoaderCircle aria-hidden="true" className="animate-spin" />;
 }
 
 export function SolvedTitle({ children }: { children: string }) {
