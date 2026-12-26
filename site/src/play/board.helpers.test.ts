@@ -8,6 +8,7 @@ import { solutionGrid } from "@/game/solver";
 import {
   type BoardGuide,
   boardAfter,
+  boardCells,
   boardView,
   cellAt,
   cellEdges,
@@ -134,12 +135,12 @@ describe("boardView", () => {
   it("labels every cell with its state", () => {
     let board = newBoard(5);
     board = tapCell(tapCell(board, SMALL_REGIONS, 0, 0), SMALL_REGIONS, 0, 0);
-    const view = boardView(puzzle, board, null, [0, 1], 0, t);
-    expect(view.cells).toHaveLength(25);
-    expect(view.cells[0]?.label).toBe("Row 1, column 1, region 5, star");
-    expect(view.cells[1]?.label).toBe("Row 1, column 2, region 5, ruled out");
-    expect(view.cells.filter((cell) => cell.tabIndex === 0)).toMatchObject([{ row: 0, col: 1 }]);
-    expect(view.hintText).toBeNull();
+    const cells = boardCells(puzzle, board, null, [0, 1], t);
+    expect(cells).toHaveLength(25);
+    expect(cells[0]?.label).toBe("Row 1, column 1, region 5, star");
+    expect(cells[1]?.label).toBe("Row 1, column 2, region 5, ruled out");
+    expect(cells.filter((cell) => cell.tabIndex === 0)).toMatchObject([{ row: 0, col: 1 }]);
+    expect(boardView(puzzle, board, null, 0, t).hintText).toBeNull();
   });
 
   it("calls out conflicting stars and words the hint", () => {
@@ -147,14 +148,14 @@ describe("boardView", () => {
     // Ruled out by the first star, so one tap puts the second there.
     board = tapCell(board, SMALL_REGIONS, 1, 1);
     const hint = getHint(board.grid, puzzle.solution, SMALL_REGIONS);
-    const view = boardView(puzzle, board, hint, [0, 0], 0, t);
-    expect(view.hintText).toContain("row 2, column 2");
-    expect(view.cells.find((cell) => cell.hinted)).toMatchObject({
+    const cells = boardCells(puzzle, board, hint, [0, 0], t);
+    expect(boardView(puzzle, board, hint, 0, t).hintText).toContain("row 2, column 2");
+    expect(cells.find((cell) => cell.hinted)).toMatchObject({
       row: 1,
       col: 1,
       label: "Row 2, column 2, region 4, star breaking a rule, hinted",
     });
-    expect(view.cells.some((cell) => cell.highlighted)).toBe(false);
+    expect(cells.some((cell) => cell.highlighted)).toBe(false);
   });
 
   it("highlights every cell of the region a hint names", () => {
@@ -165,12 +166,14 @@ describe("boardView", () => {
       kind: "wouldEmptyRegion",
       values: { row: 1, col: 2, blockedRegion: 3 },
     } as const;
-    const view = boardView(puzzle, newBoard(5), hint, [0, 0], 0, t);
-    const named = view.cells.filter((cell) => cell.highlighted);
+    const cells = boardCells(puzzle, newBoard(5), hint, [0, 0], t);
+    const named = cells.filter((cell) => cell.highlighted);
     expect(named.map((cell) => cell.key)).toEqual(
-      view.cells.filter((cell) => cell.region === 2).map((cell) => cell.key),
+      cells.filter((cell) => cell.region === 2).map((cell) => cell.key),
     );
-    expect(view.hintText).toContain("the highlighted region (region 3)");
+    expect(boardView(puzzle, newBoard(5), hint, 0, t).hintText).toContain(
+      "the highlighted region (region 3)",
+    );
   });
 
   it("highlights every region a squeeze names, and words its lines as a list", () => {
@@ -183,12 +186,12 @@ describe("boardView", () => {
     } as const;
     const highlightedRegions = (hint: Hint) =>
       new Set(
-        boardView(puzzle, newBoard(5), hint, [0, 0], 0, t)
-          .cells.filter((cell) => cell.highlighted)
+        boardCells(puzzle, newBoard(5), hint, [0, 0], t)
+          .filter((cell) => cell.highlighted)
           .map((cell) => cell.region),
       );
     expect(highlightedRegions(pair)).toEqual(new Set([1, 3]));
-    expect(boardView(puzzle, newBoard(5), pair, [0, 0], 0, t).hintText).toBe(
+    expect(boardView(puzzle, newBoard(5), pair, 0, t).hintText).toBe(
       "The highlighted regions (regions 2 and 4) can only have their stars in rows 4 and 5, so no other cell in those rows can hold a star. Cross out row 1, column 3.",
     );
     const three = {
@@ -199,14 +202,14 @@ describe("boardView", () => {
       values: { row: 3, col: 2, units: [1, 2, 4], lines: [1, 3, 5], regions: [1, 3, 5] },
     } as const;
     expect(highlightedRegions(three)).toEqual(new Set([0, 2, 4]));
-    expect(boardView(puzzle, newBoard(5), three, [0, 0], 0, t).hintText).toBe(
+    expect(boardView(puzzle, newBoard(5), three, 0, t).hintText).toBe(
       "Rows 1, 2, and 4 can only have their stars in the highlighted regions (regions 1, 3, and 5), so no other cell in those regions can hold a star. Cross out row 3, column 2.",
     );
   });
 
   it("titles the board with its size, and the grade its puzzle got when made for a level", () => {
     const title = (made: Partial<Puzzle>) =>
-      boardView({ ...puzzle, ...made }, newBoard(5), null, [0, 0], 0, t).title;
+      boardView({ ...puzzle, ...made }, newBoard(5), null, 0, t).title;
     expect(title({})).toBe("5 × 5");
     expect(title({ level: "hard" })).toBe("5 × 5 · Hard");
     expect(title({ level: "hard", grade: "medium" })).toBe("5 × 5 · Medium");
@@ -218,11 +221,11 @@ describe("boardView", () => {
     for (const [row, col] of SMALL_STARS) {
       board = tapCell(tapCell(board, SMALL_REGIONS, row, col), SMALL_REGIONS, row, col);
     }
-    const view = boardView(puzzle, board, null, [0, 0], 272_400, t);
+    const view = boardView(puzzle, board, null, 272_400, t);
     expect(view.time).toBe("4:32");
     expect(view.solvedStats).toBe("4:32 · 10 moves");
     expect(view.solvedAnnouncement).toBe("Solved in 4:32, with 10 moves");
-    expect(boardView(puzzle, newBoard(5), null, [0, 0], 0, t).solvedAnnouncement).toBe("");
+    expect(boardView(puzzle, newBoard(5), null, 0, t).solvedAnnouncement).toBe("");
   });
 
   it("has a message for every kind of hint", () => {
@@ -321,14 +324,14 @@ describe("a guided board", () => {
   });
 
   it("names and rings the cells a step points at, and marks a refused one", () => {
-    const view = boardView(puzzle, empty, null, [0, 0], 0, t, {
+    const cells = boardCells(puzzle, empty, null, [0, 0], t, {
       cells: crossStep.cells,
       marking: true,
       spot: null,
       refused: { cell: [4, 4], key: 3 },
     });
     const at = (row: number, col: number) =>
-      view.cells.find((cell) => cell.row === row && cell.col === col);
+      cells.find((cell) => cell.row === row && cell.col === col);
     expect(at(1, 2)).toMatchObject({ highlighted: true, hinted: true, refused: null });
     expect(at(1, 2)?.label).toBe("Row 2, column 3, region 4, empty, highlighted");
     expect(at(0, 0)).toMatchObject({ highlighted: false, refused: null });
@@ -343,14 +346,14 @@ describe("a guided board", () => {
   });
 
   it("rings a read step's spot like a hint, apart from the cells it points at", () => {
-    const view = boardView(puzzle, empty, null, [0, 0], 0, t, {
+    const cells = boardCells(puzzle, empty, null, [0, 0], t, {
       cells: crossStep.cells,
       marking: false,
       spot: [2, 2],
       refused: null,
     });
     const at = (row: number, col: number) =>
-      view.cells.find((cell) => cell.row === row && cell.col === col);
+      cells.find((cell) => cell.row === row && cell.col === col);
     expect(at(2, 2)).toMatchObject({ hinted: true, highlighted: false });
     expect(at(2, 2)?.label).toMatch(/, hinted$/);
     expect(at(1, 2)).toMatchObject({ hinted: false, highlighted: true });

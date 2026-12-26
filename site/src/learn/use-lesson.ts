@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { type Board, crossCells, newBoard } from "@/game/board";
 import {
   guideFor,
@@ -20,8 +20,11 @@ export function useLesson(t: LessonText, tBoard: BoardText) {
   // Going back leaves the focus on Back, so pressing it again steps back further.
   const [cameBack, setCameBack] = useState(false);
   const step = stepAt(index);
-  const stepGuide = guideFor(step);
-  const guide = stepGuide && cameBack ? { ...stepGuide, focus: null } : stepGuide;
+  // Kept from render to render, so the board doesn't work its cells out again on each one.
+  const guide = useMemo(() => {
+    const stepGuide = guideFor(stepAt(index));
+    return stepGuide && cameBack ? { ...stepGuide, focus: null } : stepGuide;
+  }, [index, cameBack]);
   const playing = useBoard(LESSON_PUZZLE, tBoard, guide);
   // The board each step began with, so Back can put it back.
   const starts = useRef<Board[]>([newBoard(LESSON_PUZZLE.size)]);

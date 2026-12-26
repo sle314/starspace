@@ -262,26 +262,24 @@ export function titleLevel({ level, grade }: Puzzle): Level | undefined {
   return grade === "beyond" ? undefined : grade;
 }
 
-/** Everything the board shows, worked out from the puzzle and the player's progress. */
-export function boardView(
+/** Every cell as the board draws it, worked out from the puzzle and the player's marks. */
+export function boardCells(
   puzzle: Puzzle,
   board: Board,
   hint: Hint | null,
   focused: Position,
-  elapsed: number,
   t: BoardText,
   guide: GuideView = { cells: [], marking: false, spot: null, refused: null },
-) {
+): CellView[] {
   const named = namedRegions(hint?.values ?? {});
   const lit = (row: number, col: number) => {
     const region = puzzle.regions[row]?.[col];
     if (region === undefined) return false;
     return includesCell(guide.cells, [row, col]) || named.includes(region + 1);
   };
-  const cells: CellView[] = puzzle.regions.flatMap((line, row) =>
+  return puzzle.regions.flatMap((line, row) =>
     line.map((region, col) => {
       const cell = [row, col] as const;
-      const key = cellKey(cell);
       const state = at(board.grid, row, col);
       const conflict = at(board.conflicts, row, col);
       const guided = includesCell(guide.cells, cell);
@@ -290,9 +288,10 @@ export function boardView(
         (guide.spot !== null && samePosition(guide.spot, cell));
       // Cells a step asks the player to mark get the hint's ring, so they stand out most.
       const hinted = ringed || (guide.marking && guided);
+      const highlighted = lit(row, col);
       const stateText = t(`state.${conflict ? "conflict" : STATE_KEYS[state]}`);
       return {
-        key,
+        key: cellKey(cell),
         row,
         col,
         region,
@@ -301,8 +300,8 @@ export function boardView(
         state,
         conflict,
         hinted,
-        highlighted: lit(row, col),
-        highlightEdges: lit(row, col) ? edgesOf(lit, row, col) : null,
+        highlighted,
+        highlightEdges: highlighted ? edgesOf(lit, row, col) : null,
         refused: guide.refused && samePosition(guide.refused.cell, cell) ? guide.refused.key : null,
         tabIndex: samePosition(focused, cell) ? 0 : -1,
         label: t(ringed ? "cellHinted" : guided ? "cellHighlighted" : "cell", {
@@ -314,13 +313,21 @@ export function boardView(
       };
     }),
   );
+}
+
+/** The board's title, counts and messages: what changes with the clock, without the cells. */
+export function boardView(
+  puzzle: Puzzle,
+  board: Board,
+  hint: Hint | null,
+  elapsed: number,
+  t: BoardText,
+) {
   const time = formatElapsed(elapsed);
   const { size } = puzzle;
   const level = titleLevel(puzzle);
   return {
-    size,
     title: level ? t("titleLevel", { size, level }) : t("title", { size }),
-    cells,
     solved: board.solved,
     moves: board.moves,
     time,

@@ -3,7 +3,7 @@ import {
   type PointerEvent,
   useEffect,
   useEffectEvent,
-  useReducer,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -15,6 +15,7 @@ import {
   type BoardGuide,
   type BoardText,
   boardAfter,
+  boardCells,
   boardView,
   cellAt,
   cellKey,
@@ -42,11 +43,7 @@ interface Drag {
 /** A puzzle in play. With a `guide`, a lesson step decides which taps count (see `BoardGuide`)
  * and where the focus goes; without one, it is the play board. */
 export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null = null) {
-  const [board, dispatch] = useReducer(
-    (current: Board, action: BoardAction) => boardAfter(current, puzzle.regions, action),
-    puzzle.size,
-    newBoard,
-  );
+  const [board, setBoard] = useState(() => newBoard(puzzle.size));
   const stopwatch = useStopwatch();
   // Each Start over that undo can still take back: how deep the undo history was after it,
   // and the time it set aside.
@@ -114,7 +111,7 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
     }
     // Stopped here, at the solving move, rather than once the solved board is drawn.
     if (!board.solved && next.solved) stopwatch.stop();
-    dispatch(action);
+    setBoard(next);
   };
 
   function refuse(cell: Position, reason: Refusal) {
@@ -142,17 +139,25 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
   function cancelDrag() {
     const current = drag.current;
     if (!current) return;
-    // Crossing out no cells from that board gives it back as it was.
-    if (painting.current) dispatch({ type: "cross", from: current.from, cells: [] });
+    if (painting.current) setBoard(current.from);
     endDrag();
   }
 
   const cellUnder = (event: PointerEvent<HTMLElement>) =>
     cellAt(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect(), puzzle.size);
 
-  const registerCell = (row: number, col: number, element: HTMLButtonElement | null) => {
-    if (element) cellElements.current.set(cellKey([row, col]), element);
-    else cellElements.current.delete(cellKey([row, col]));
+  const cellRefs = useRef(new Map<string, (element: HTMLButtonElement | null) => void>());
+  const cellRef = (row: number, col: number) => {
+    const key = cellKey([row, col]);
+    let ref = cellRefs.current.get(key);
+    if (!ref) {
+      ref = (element) => {
+        if (element) cellElements.current.set(key, element);
+        else cellElements.current.delete(key);
+      };
+      cellRefs.current.set(key, ref);
+    }
+    return ref;
   };
 
   const moveFocus = (row: number, col: number, event: KeyboardEvent) => {
@@ -229,27 +234,23 @@ export function useBoard(puzzle: Puzzle, t: BoardText, guide: BoardGuide | null 
     act({ type: "cross", from: current.from, cells });
   };
 
-  const guideView = guide
-    ? { cells: guide.cells, marking: guide.goal !== null, spot: guide.spot, refused: refusal }
-    : undefined;
-  const { size, cells, solved, ...view } = boardView(
-    puzzle,
-    board,
-    guide?.hint ?? hint,
-    focused,
-    stopwatch.elapsed,
-    t,
-    guideView,
-  );
+  const shownHint = guide?.hint ?? hint;
+  // Worked out again only when the board or what it shows changes, not on each clock tick.
+  const cells = useMemo(() => {
+    const guideView = guide
+      ? { cells: guide.cells, marking: guide.goal !== null, spot: guide.spot, refused: refusal }
+      : undefined;
+    return boardCells(puzzle, board, shownHint, focused, t, guideView);
+  }, [puzzle, board, shownHint, focused, t, guide, refusal]);
+  const view = boardView(puzzle, board, shownHint, stopwatch.elapsed, t);
   return {
     ...view,
-    solved,
     grid: {
-      size,
+      size: puzzle.size,
       cells,
-      solved,
+      solved: view.solved,
       label: t("grid"),
-      registerCell,
+      cellRef,
       tap,
       moveFocus,
       startDrag,

@@ -8,7 +8,8 @@ export interface GridView {
   cells: CellView[];
   solved: boolean;
   label: string;
-  registerCell: (row: number, col: number, element: HTMLButtonElement | null) => void;
+  /** The same ref callback for a cell on every render, so React never detaches it. */
+  cellRef: (row: number, col: number) => (element: HTMLButtonElement | null) => void;
   tap: (row: number, col: number) => void;
   moveFocus: (row: number, col: number, event: KeyboardEvent) => void;
   startDrag: (event: PointerEvent<HTMLElement>) => void;
@@ -17,7 +18,7 @@ export interface GridView {
 
 /** The cells of a puzzle, for the play board and the lesson alike. */
 export function PuzzleGrid({ grid }: { grid: GridView }) {
-  const { size, cells, solved, label, registerCell, tap, moveFocus, startDrag, moveDrag } = grid;
+  const { size, cells, solved, label, cellRef, tap, moveFocus, startDrag, moveDrag } = grid;
   return (
     <GridFrame
       size={size}
@@ -38,7 +39,7 @@ export function PuzzleGrid({ grid }: { grid: GridView }) {
           solved={solved}
           label={cell.label}
           tabIndex={cell.tabIndex}
-          ref={(element) => registerCell(cell.row, cell.col, element)}
+          ref={cellRef(cell.row, cell.col)}
           onClick={() => tap(cell.row, cell.col)}
           onKeyDown={(event) => moveFocus(cell.row, cell.col, event)}
         >
