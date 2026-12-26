@@ -1,5 +1,6 @@
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
@@ -9,9 +10,6 @@ import { SiteHeader } from "@/layout/site-header";
 import { ThemeScript } from "@/layout/theme-script";
 import { metadataBase } from "@/shared/metadata-base";
 import "./globals.css";
-
-const sans = Geist({ variable: "--font-sans", subsets: ["latin", "latin-ext"] });
-const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("site");
@@ -35,7 +33,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const t = await getTranslations("site");
   const messages = clientMessages(await getMessages());
   return (
-    <RootHtml sans={sans} mono={mono}>
+    <RootHtml sans={GeistSans} mono={GeistMono}>
       <head>
         <ThemeScript />
       </head>
