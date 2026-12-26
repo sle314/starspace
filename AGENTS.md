@@ -50,6 +50,9 @@ most training data: read `site/node_modules/next/dist/docs/` before using a Next
   it alone; the Biome rule in `site/lint/interface-text.grit` rejects literal words in JSX.
   Biome skips `src/shared/ui`, so that rule never checks the primitives: move a new
   primitive's literal texts (such as a screen-reader-only "Close") to messages by hand.
+- A choice kept in the browser goes through `createStoredChoice`
+  (`site/src/shared/stored-choice.ts`; the theme and level are examples), and a hook reads any
+  store React follows with `useStore` (`shared/use-store.ts`), not `useSyncExternalStore`.
 - Light and dark themes; pages work on phones; a loading state while a puzzle is generated.
 - Text sizes, line heights, letter spacing and boxes that hold text in rem (em when relative
   to their text), never px, so they follow the browser's font setting; `style-file.grit`

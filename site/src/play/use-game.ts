@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { effectiveLevel, type Level } from "@/game/levels";
 import { MAX_SIZE, MIN_SIZE, type Puzzle, type PuzzleName } from "@/game/puzzle";
 import {
@@ -16,17 +16,14 @@ import {
   randomSeed,
 } from "@/play/puzzle-workers";
 import { errorMessage } from "@/shared/error-message";
+import { useStore } from "@/shared/use-store";
 
 type Status = "idle" | "generating" | "failed";
 
 export function useGame() {
   const [size, setSize] = useState(DEFAULT_SIZE);
   // The player's own choice, kept as it is when a size moves it to another level.
-  const level = useSyncExternalStore(
-    levelChoice.subscribe,
-    levelChoice.getSnapshot,
-    levelChoice.getServerSnapshot,
-  );
+  const level = useStore(levelChoice);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [returnedToMenu, setReturnedToMenu] = useState(false);

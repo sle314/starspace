@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { pageStorage, tabStorage } from "@/shared/page-storage";
+import { pageStorage } from "@/shared/page-storage";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -26,14 +26,5 @@ describe("pageStorage", () => {
       storage: "localStorage",
       error: "The operation is insecure.",
     });
-  });
-});
-
-describe("tabStorage", () => {
-  it("hands back the tab's storage, not the page's", () => {
-    const tab = { getItem: () => null };
-    vi.stubGlobal("sessionStorage", tab);
-    vi.stubGlobal("localStorage", { getItem: () => null });
-    expect(tabStorage()).toBe(tab);
   });
 });

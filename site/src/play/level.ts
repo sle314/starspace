@@ -1,5 +1,4 @@
 import { LEVELS, type Level } from "@/game/levels";
-import { pageStorage } from "@/shared/page-storage";
 import { createStoredChoice } from "@/shared/stored-choice";
 
 const DEFAULT_LEVEL: Level = "medium";
@@ -11,6 +10,4 @@ export const levelChoice = createStoredChoice<Level>({
   format: (level) => level,
   empty: DEFAULT_LEVEL,
   logEvents: { readFailed: "level_read_failed", saveFailed: "level_save_failed" },
-  storage: pageStorage,
-  events: typeof window === "undefined" ? null : window,
 });

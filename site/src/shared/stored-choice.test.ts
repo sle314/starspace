@@ -27,15 +27,11 @@ afterEach(() => {
 });
 
 describe("createStoredChoice", () => {
-  it("holds the empty choice when nothing is stored, and on the server", () => {
-    const store = storeOn(memoryStorage());
-    expect(store.getSnapshot()).toBe("off");
-    expect(store.getServerSnapshot()).toBe("off");
-  });
-
-  it("reads the stored choice, and unreadable text as empty without a warning", () => {
+  it("reads the stored choice, the empty one when nothing or junk is stored, and on the server", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const storage = memoryStorage();
+    expect(storeOn(storage).getSnapshot()).toBe("off");
+    expect(storeOn(storage).getServerSnapshot()).toBe("off");
     storage.items.set(KEY, "on");
     expect(storeOn(storage).getSnapshot()).toBe("on");
     storage.items.set(KEY, "{junk}");

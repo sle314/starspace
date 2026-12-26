@@ -22,15 +22,17 @@ beforeEach(() => {
 });
 
 describe("theme", () => {
-  it("saves a choice and reads it back on the next page", async () => {
+  it("saves a choice, system included, and reads it back on the next page", async () => {
     const storage = memoryStorage();
     (await loadTheme(storage)).applyTheme("dark");
-    expect((await loadTheme(storage)).chosenTheme()).toBe("dark");
+    expect((await loadTheme(storage)).themeStore.getSnapshot()).toBe("dark");
+    (await loadTheme(storage)).applyTheme("system");
+    expect((await loadTheme(storage)).themeStore.getSnapshot()).toBe("system");
   });
 
   it("paints the chosen theme as soon as something subscribes", async () => {
     const theme = await loadTheme(memoryStorage({ theme: "dark" }));
-    const unsubscribe = theme.subscribeToTheme(() => {});
+    const unsubscribe = theme.themeStore.subscribe(() => {});
     expect(toggleDark).toHaveBeenLastCalledWith("dark", true);
     unsubscribe();
   });
@@ -41,13 +43,14 @@ const headScriptCases: [saved: Record<string, string>, systemDark: boolean, dark
   [{ theme: "light" }, true, false],
   [{ theme: "system" }, true, true],
   [{}, false, false],
+  [{}, true, true],
 ];
 
 // The head script repeats the module's logic as a string, so a drift between them would flash.
 describe("head script", () => {
-  it("paints every saved choice as the app does", async () => {
-    for (const [saved, systemDark, dark] of headScriptCases) {
-      toggleDark.mockClear();
+  it.each(headScriptCases)(
+    "paints saved %j with system dark %s as the app does (dark: %s)",
+    async (saved, systemDark, dark) => {
       const theme = await loadTheme(memoryStorage(saved), { systemDark });
       new Function(theme.themeScript)();
       theme.paintChosenTheme();
@@ -55,6 +58,6 @@ describe("head script", () => {
         ["dark", dark],
         ["dark", dark],
       ]);
-    }
-  });
+    },
+  );
 });

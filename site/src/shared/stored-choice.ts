@@ -1,14 +1,13 @@
 import { errorMessage } from "@/shared/error-message";
+import { pageStorage } from "@/shared/page-storage";
+import type { ExternalStore } from "@/shared/use-store";
 
 export type ChoiceStorage = Pick<Storage, "getItem" | "setItem">;
 
 export type ChoiceEvents = Pick<EventTarget, "addEventListener" | "removeEventListener">;
 
-/** A choice this browser keeps in `localStorage`, for `useSyncExternalStore`. */
-export interface StoredChoice<T> {
-  subscribe: (onChange: () => void) => () => void;
-  getSnapshot: () => T;
-  getServerSnapshot: () => T;
+/** A choice this browser keeps in `localStorage`, for `useStore`. */
+export interface StoredChoice<T> extends ExternalStore<T> {
   set: (value: T) => void;
   /** Calls `onChange` with the choice whenever another tab changed it, and answers the call that
    * stops it. */
@@ -25,9 +24,10 @@ export interface StoredChoiceOptions<T> {
   empty: T;
   /** The event names logged when storage refuses a read or a write. */
   logEvents: { readFailed: string; saveFailed: string };
-  storage: () => ChoiceStorage | null;
-  /** Where another tab's `storage` events arrive, or null on the server. */
-  events: ChoiceEvents | null;
+  /** `pageStorage` unless a test hands in its own. */
+  storage?: () => ChoiceStorage | null;
+  /** Where another tab's `storage` events arrive: the window, or null on the server. */
+  events?: ChoiceEvents | null;
 }
 
 /** A store holding its own copy of the choice: a write storage refuses still changes the copy,
@@ -38,8 +38,8 @@ export function createStoredChoice<T>({
   format,
   empty,
   logEvents,
-  storage,
-  events,
+  storage = pageStorage,
+  events = typeof window === "undefined" ? null : window,
 }: StoredChoiceOptions<T>): StoredChoice<T> {
   const listeners = new Set<() => void>();
   const outsideListeners = new Set<(value: T) => void>();

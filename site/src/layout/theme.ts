@@ -1,5 +1,5 @@
-import { pageStorage } from "@/shared/page-storage";
 import { createStoredChoice } from "@/shared/stored-choice";
+import type { ExternalStore } from "@/shared/use-store";
 
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
@@ -16,11 +16,7 @@ const themeChoice = createStoredChoice<Theme>({
   format: (theme) => theme,
   empty: "system",
   logEvents: { readFailed: "theme_read_failed", saveFailed: "theme_save_failed" },
-  storage: pageStorage,
-  events: typeof window === "undefined" ? null : window,
 });
-
-export const chosenTheme = themeChoice.getSnapshot;
 
 function paint(theme: Theme): void {
   const dark = theme === "dark" || (theme === "system" && matchMedia(DARK_QUERY).matches);
@@ -28,7 +24,7 @@ function paint(theme: Theme): void {
 }
 
 export function paintChosenTheme(): void {
-  paint(chosenTheme());
+  paint(themeChoice.getSnapshot());
 }
 
 export function applyTheme(theme: Theme): void {
@@ -37,7 +33,7 @@ export function applyTheme(theme: Theme): void {
 }
 
 /** Repaints and notifies on any change: the toggle, another tab, or the system theme. */
-export function subscribeToTheme(onChange: () => void): () => void {
+function subscribeToTheme(onChange: () => void): () => void {
   // A root re-rendered on the client (after the error page's retry, or with the head script
   // blocked) starts without the `dark` class.
   paintChosenTheme();
@@ -53,3 +49,10 @@ export function subscribeToTheme(onChange: () => void): () => void {
     system.removeEventListener("change", repaint);
   };
 }
+
+/** The chosen theme, painted on the page while anything follows it. */
+export const themeStore: ExternalStore<Theme> = {
+  subscribe: subscribeToTheme,
+  getSnapshot: themeChoice.getSnapshot,
+  getServerSnapshot: themeChoice.getServerSnapshot,
+};
