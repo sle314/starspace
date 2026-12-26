@@ -537,12 +537,17 @@ test("a level can be chosen in the menu, and is kept for the next visit", async 
   await expect(level("Easy")).toBeChecked();
 });
 
-test("the theme can be switched to dark", { tag: "@cross-browser" }, async ({ page }) => {
+test("the theme can be switched, or picked from the menu", { tag: "@cross-browser" }, async ({
+  page,
+}) => {
   await page.goto("/");
-  const themeButton = page.getByRole("button", { name: /Change theme/ });
-  await themeButton.click(); // system → light
-  await themeButton.click(); // light → dark
-  await expect(page.locator("html")).toHaveClass(/dark/);
+  const html = page.locator("html");
+  await page.getByRole("button", { name: /Switch to Light/ }).click();
+  await page.getByRole("button", { name: /Switch to Dark/ }).click();
+  await expect(html).toHaveClass(/dark/);
+  await page.getByRole("button", { name: messages.theme.choose }).click();
+  await page.getByRole("menuitemradio", { name: messages.theme.light }).click();
+  await expect(html).not.toHaveClass(/dark/);
 });
 
 test("an unknown address shows the not-found page", async ({ page }) => {
