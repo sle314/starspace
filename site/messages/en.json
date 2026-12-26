@@ -1,6 +1,7 @@
 {
   "site": {
     "name": "Starspace",
+    "skipToContent": "Skip to content",
     "description": "A logic puzzle: put one star in every row, column and coloured region, with no two stars touching."
   },
   "theme": {

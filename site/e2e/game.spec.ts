@@ -582,6 +582,17 @@ test("every page sends a content security policy", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.headers()["content-security-policy"]).toContain("object-src 'none'");
   expect(response?.headers()["permissions-policy"]).toContain("camera=()");
+  expect(response?.headers()["cross-origin-opener-policy"]).toBe("same-origin");
+});
+
+test("the first Tab shows a link that skips to the page's content", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: messages.site.skipToContent });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
 });
 
 test("at a large browser font on a phone, the start page and a board never scroll sideways", async ({
