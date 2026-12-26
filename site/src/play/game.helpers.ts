@@ -1,5 +1,4 @@
-import { effectiveLevel } from "@/game/levels";
-import { LEVELS, type Level } from "@/game/logic";
+import { effectiveLevel, LEVELS, type Level } from "@/game/levels";
 import { MAX_SIZE, MIN_SIZE, type Puzzle } from "@/game/puzzle";
 
 export const DEFAULT_SIZE = 5;

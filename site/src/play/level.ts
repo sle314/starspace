@@ -1,4 +1,4 @@
-import { LEVELS, type Level } from "@/game/logic";
+import { LEVELS, type Level } from "@/game/levels";
 import { storedChoice } from "@/shared/stored-choice";
 
 export const DEFAULT_LEVEL: Level = "medium";

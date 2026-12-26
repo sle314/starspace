@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { Level } from "@/game/logic";
+import type { Level } from "@/game/levels";
 import { levelOptions, type MenuText } from "@/play/menu.helpers";
 
 /** `returned`: the menu replaces a board, whose focused control is gone. */

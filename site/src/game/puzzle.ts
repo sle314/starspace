@@ -1,4 +1,4 @@
-import type { Grade, Level } from "@/game/logic";
+import type { Grade, Level } from "@/game/levels";
 
 /** A row and column, counted from 0. */
 export type Position = readonly [row: number, col: number];

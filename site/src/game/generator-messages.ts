@@ -1,4 +1,4 @@
-import type { Level } from "@/game/logic";
+import type { Level } from "@/game/levels";
 import type { Puzzle } from "@/game/puzzle";
 
 export interface GenerateRequest {

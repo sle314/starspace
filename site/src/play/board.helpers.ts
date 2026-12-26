@@ -1,6 +1,6 @@
 import { type Board, crossCells, restart, tapCell, undo } from "@/game/board";
 import type { Hint, HintKind, HintValue } from "@/game/hints";
-import type { Level } from "@/game/logic";
+import type { Level } from "@/game/levels";
 import { at, inGrid, type Position, type Puzzle, samePosition } from "@/game/puzzle";
 import { type CellState, nextMark } from "@/game/rules";
 import { locale, type Translate } from "@/i18n";

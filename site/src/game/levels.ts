@@ -1,4 +1,8 @@
-import { LEVELS, type Level } from "@/game/logic";
+/** How hard a puzzle is: the hardest step reasoning needs, among the steps hints explain. */
+export const LEVELS = ["easy", "medium", "hard"] as const;
+export type Level = (typeof LEVELS)[number];
+/** A level, or "beyond" for a layout reasoning can't finish, where a hint reveals a star. */
+export type Grade = Level | "beyond";
 
 /** The grid sizes each level is made at: where a phone lands 95% of seeds on the level in
  * about two seconds. Other sizes either almost never have such a puzzle or take too long. */

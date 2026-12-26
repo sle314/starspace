@@ -1,5 +1,5 @@
 import type { GenerateRequest, GenerateResponse } from "@/game/generator-messages";
-import type { Level } from "@/game/logic";
+import type { Level } from "@/game/levels";
 import type { Puzzle } from "@/game/puzzle";
 
 /** The error message of a job that was cancelled, which is not a failure. */

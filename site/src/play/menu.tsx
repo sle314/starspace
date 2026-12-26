@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { Level } from "@/game/logic";
+import type { Level } from "@/game/levels";
 import {
   ControlsHelp,
   ControlsHelpItem,

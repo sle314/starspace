@@ -1,13 +1,8 @@
+import type { Grade } from "@/game/levels";
 import { at, makeGrid, type Position, regionCells, setAt, unitsOf } from "@/game/puzzle";
 import { ruledOutBy } from "@/game/rules";
 import { ALL_FAMILIES, findSqueeze, isClassic, type SqueezeFamily } from "@/game/squeeze";
 import { spend, type Work } from "@/game/work";
-
-/** How hard a puzzle is: the hardest step reasoning needs, among the steps hints explain. */
-export const LEVELS = ["easy", "medium", "hard"] as const;
-export type Level = (typeof LEVELS)[number];
-/** A level, or "beyond" for a layout reasoning can't finish, where a hint reveals a star. */
-export type Grade = Level | "beyond";
 
 /** How far reasoning alone gets on a layout: whether it finds every star, the squeezes (see
  * `findSqueeze`) it needed on the way, in order, and its work, for budgeting. */

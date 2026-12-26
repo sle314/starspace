@@ -1,5 +1,4 @@
-import { effectiveLevel, LEVEL_SIZES, levelsAt } from "@/game/levels";
-import { LEVELS, type Level } from "@/game/logic";
+import { effectiveLevel, LEVEL_SIZES, LEVELS, type Level, levelsAt } from "@/game/levels";
 import type { Translate } from "@/i18n";
 
 export type MenuText = Translate<"levelName" | "noLevels" | "levelAbove" | "levelBelow">;

@@ -1,5 +1,5 @@
-import { offersLevel } from "@/game/levels";
-import { type Grade, gradeOf, LEVELS, type Level, needsXWing, solveLogically } from "@/game/logic";
+import { type Grade, LEVELS, type Level, offersLevel } from "@/game/levels";
+import { gradeOf, needsXWing, solveLogically } from "@/game/logic";
 import { at, makeGrid, type Position, type Puzzle, setAt, sides } from "@/game/puzzle";
 import { type Random, seededRandom, shuffle } from "@/game/random";
 import { solutionGrid, solve } from "@/game/solver";

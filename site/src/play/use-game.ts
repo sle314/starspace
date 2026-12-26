@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { Level } from "@/game/levels";
 import { effectiveLevel } from "@/game/levels";
-import type { Level } from "@/game/logic";
 import { MAX_SIZE, MIN_SIZE, type Puzzle } from "@/game/puzzle";
 import {
   clampSize,
