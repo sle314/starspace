@@ -17,8 +17,8 @@ import "./globals.css";
 // read from its own messages file. This page loads on every page, so it must not import the
 // other namespaces.
 
-export default function GlobalError({ retry }: { retry: () => void }) {
-  useGlobalError();
+export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
+  useGlobalError(error);
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
