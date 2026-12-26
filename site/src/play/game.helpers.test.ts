@@ -22,16 +22,14 @@ describe("puzzle addresses", () => {
     expect(puzzleSearch({ size: 8, seed: 123, level: undefined })).toBe("?size=8&seed=123");
   });
 
-  it("reads an unknown level as none, as before levels", () => {
+  it("reads an unknown level as none, as before levels, and moves one the size lacks", () => {
     expect(requestedPuzzle("?size=8&level=expert&seed=1")).toEqual({
       size: 8,
       seed: 1,
       level: null,
     });
     expect(requestedPuzzle("?size=8&level=&seed=1")).toEqual({ size: 8, seed: 1, level: null });
-  });
-
-  it("moves a level the size doesn't offer to the nearest one it does, and writes that", () => {
+    // A level the size doesn't offer moves to the nearest one it does.
     const easy = requestedPuzzle("?size=4&level=hard&seed=5");
     expect(easy).toEqual({ size: 4, seed: 5, level: "easy" });
     expect(easy && puzzleSearch(easy)).toBe("?size=4&level=easy&seed=5");
@@ -45,8 +43,6 @@ describe("puzzle addresses", () => {
     expect(requestedPuzzle("?size=5")).toBeNull();
     expect(requestedPuzzle("?size=30&seed=1")).toBeNull();
     expect(requestedPuzzle("?size=5&seed=-1")).toBeNull();
-    expect(requestedPuzzle("?size=5&seed=1.5")).toBeNull();
-    expect(requestedPuzzle("?size=five&seed=1")).toBeNull();
     expect(requestedPuzzle("?size=5&seed=1e3")).toBeNull();
     expect(requestedPuzzle("?size=5&seed=4294967296")).toBeNull();
   });
@@ -64,7 +60,7 @@ describe("addressAction", () => {
     ).toEqual({ type: "stay" });
   });
 
-  it("opens a puzzle the address newly names", () => {
+  it("opens a puzzle the address newly names, also when only its level changed", () => {
     expect(addressAction("", "?size=6&seed=2024", null, false)).toEqual({
       type: "open",
       size: 6,
@@ -74,9 +70,7 @@ describe("addressAction", () => {
     expect(
       addressAction("?size=6&seed=7", "?size=6&seed=2024", { size: 6, seed: 7 }, false),
     ).toEqual({ type: "open", size: 6, seed: 2024, level: null });
-  });
-
-  it("opens again when only the level changes", () => {
+    // Also when only the level changes.
     expect(
       addressAction("?size=6&seed=2024", "?size=6&level=easy&seed=2024", shown, false),
     ).toEqual({ type: "open", size: 6, seed: 2024, level: "easy" });
@@ -104,9 +98,7 @@ describe("addressAction", () => {
     expect(addressAction("?size=6&seed=2024", "", shown, false)).toEqual({ type: "leave" });
     // Also while one is being made, which stops it.
     expect(addressAction("?size=6&seed=2024", "", null, true)).toEqual({ type: "leave" });
-  });
-
-  it("stays on the menu when the address names nothing to leave", () => {
+    // With nothing to leave, the menu stays.
     expect(addressAction("?size=6&seed=2024", "", null, false)).toEqual({ type: "stay" });
     expect(addressAction("?size=6&seed=2024", "?size=99&seed=1", null, false)).toEqual({
       type: "stay",

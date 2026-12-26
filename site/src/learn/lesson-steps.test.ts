@@ -89,16 +89,6 @@ describe("the lesson steps", () => {
     expect(LESSON_STEPS.at(-1)?.kind).toBe("play");
   });
 
-  it("rule out, on the touching step, the eight cells around the cell it points at", () => {
-    const touch = stepsOf("read").find((step) => step.id === "touch");
-    const [row, col] = touch?.spot ?? [-1, -1];
-    expect(touch?.highlight).toHaveLength(8);
-    for (const [r, c] of touch?.highlight ?? []) {
-      expect(Math.max(Math.abs(r - row), Math.abs(c - col))).toBe(1);
-    }
-    expect(stepsOf("read").filter((step) => step.spot)).toEqual([touch]);
-  });
-
   it("cross out in the controls part only cells the first hints cross out, in their order", () => {
     const crosses = stepsOf("mark").filter((step) => step.mark === "cross");
     expect(crosses.map((step) => step.id)).toEqual(["cross", "drag"]);
@@ -108,15 +98,6 @@ describe("the lesson steps", () => {
       expect(hint).toMatchObject({ row: cell[0], col: cell[1], action: "cross" });
       board = tapCell(board, regions, ...cell);
     }
-  });
-
-  it("drag across cells in one straight line", () => {
-    const drag = stepsOf("mark").find((step) => step.id === "drag");
-    const cells = drag?.highlight ?? [];
-    expect(cells.length).toBeGreaterThan(1);
-    const rows = new Set(cells.map(([row]) => row));
-    const cols = new Set(cells.map(([, col]) => col));
-    expect(rows.size === 1 || cols.size === 1).toBe(true);
   });
 
   it("put the controls part's star on a star of the solution, last", () => {

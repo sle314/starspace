@@ -9,14 +9,10 @@ describe("solve", () => {
     expect(solutions).toEqual([SMALL_STARS]);
   });
 
-  it("stops at two solutions when there are many", () => {
+  it("stops at two solutions when there are many, or as many as asked for", () => {
     // Rows as regions: any valid star layout solves it.
     const rows = Array.from({ length: 6 }, (_, row) => Array<number>(6).fill(row));
     expect(solve(rows).solutions).toHaveLength(2);
-  });
-
-  it("lists more solutions when asked to", () => {
-    const rows = Array.from({ length: 6 }, (_, row) => Array<number>(6).fill(row));
     const { solutions } = solve(rows, Number.POSITIVE_INFINITY, 5);
     expect(solutions).toHaveLength(5);
     expect(new Set(solutions.map((solution) => JSON.stringify(solution))).size).toBe(5);

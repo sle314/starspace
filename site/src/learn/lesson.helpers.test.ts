@@ -14,14 +14,12 @@ function step(id: string): LessonStep {
 }
 
 describe("guideFor", () => {
-  it("lets no cell react on a step that is only read or watched, nor guides the finish", () => {
+  it("lets cells react only on a step the player does, toward its mark, and not on the finish", () => {
     expect(guideFor(step("row"))).toMatchObject({ goal: null, focus: null, spot: null });
     expect(guideFor(step("touch"))).toMatchObject({ goal: null, spot: [3, 4] });
     expect(guideFor(step("same-1"))).toMatchObject({ goal: null, cells: [[1, 1]] });
     expect(guideFor(step("finish"))).toBeNull();
-  });
-
-  it("asks for the step's mark on its cells, or what a technique's hint says, and focuses the first", () => {
+    // A step the player does asks for its mark, or what its hint says, and focuses the first cell.
     expect(guideFor(step("drag"))).toMatchObject({ goal: "cross", focus: [1, 2] });
     expect(guideFor(step("star"))).toMatchObject({ goal: "star", focus: [3, 4] });
     const guide = guideFor(step("last-cell"));
@@ -35,15 +33,12 @@ describe("stepTextView", () => {
   const view = (id: string, index: number, stars = 4) =>
     stepTextView(step(id), index, count, stars, t, tHints);
 
-  it("words a step with its place in the lesson", () => {
+  it("words a step with its place in the lesson, a technique with its hint and idea", () => {
     expect(view("row", 0)).toEqual({
       progress: `Step 1 of ${count}`,
       text: messages.learn.steps.row,
       idea: null,
     });
-  });
-
-  it("gives a technique step the hint's own words and the idea behind it", () => {
     const { text, idea } = view("region-in-line", 9);
     expect(text).toBe(
       "A star in row 1, column 6 would leave the highlighted region (region 3) with nowhere for its star. Cross it out.",

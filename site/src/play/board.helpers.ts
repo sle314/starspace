@@ -196,7 +196,7 @@ export function extendPath(
 
 /** How long after a drag ends a click is still the drag's own: touch browsers may send it
  * well after the finger lifts. */
-export const DRAG_CLICK_MS = 500;
+const DRAG_CLICK_MS = 500;
 
 /** Whether a click is the one a drag that ended at `dragEnd` sends, so not a tap. */
 export function isDragClick(dragEnd: number | null, now: number): boolean {

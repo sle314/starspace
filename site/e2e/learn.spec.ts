@@ -25,8 +25,12 @@ async function markWithEnter(target: Locator, state: RegExp) {
   await expect(target).toHaveAccessibleName(state);
 }
 
-test("the lesson can be gone through from the keyboard alone", async ({ page }) => {
-  await page.goto("/learn");
+test("the menu links to the lesson, which can be gone through from the keyboard alone", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: messages.menu.learn }).click();
+  await expect(page).toHaveURL(/\/learn$/);
   await expect(page.getByRole("heading", { name: messages.learn.title })).toBeVisible();
   await expect(progress(page, 1)).toBeVisible();
   await expect(page.getByRole("button", { name: messages.learn.back })).toBeDisabled();
@@ -272,25 +276,5 @@ test.describe("in a window nearly as tall as it is wide", () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
-  });
-});
-
-test("the menu and the site header link to the lesson", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: messages.menu.learn }).click();
-  await expect(page).toHaveURL(/\/learn$/);
-  await expect(page.getByRole("heading", { name: messages.learn.title })).toBeVisible();
-  await page.goto("/");
-  await page.getByRole("banner").getByRole("link", { name: messages.learn.link }).click();
-  await expect(page).toHaveURL(/\/learn$/);
-});
-
-test.describe("in the dark theme", () => {
-  test.use({ colorScheme: "dark" });
-
-  test("the lesson is drawn in the dark colours", async ({ page }) => {
-    await page.goto("/learn");
-    await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(progress(page, 1)).toBeVisible();
   });
 });

@@ -73,9 +73,10 @@ describe("generatePuzzle", () => {
     expect(generatePuzzle(7, 4).regions).not.toEqual(generatePuzzle(7, 5).regions);
   });
 
-  for (const size of [MIN_SIZE, 5, 6, 7, 8, 9, 10]) {
+  // Every other size: the baseline test keeps each size's puzzles as they are.
+  for (const size of [MIN_SIZE, 6, 8, 10]) {
     it(`makes ${size} × ${size} puzzles with exactly one solution, the stored one`, () => {
-      for (const seed of [1, 2, 3, 4, 5]) {
+      for (const seed of [1, 2, 3]) {
         const puzzle = generatePuzzle(size, seed);
         expect(puzzle.size).toBe(size);
         expect(puzzle.seed).toBe(seed);

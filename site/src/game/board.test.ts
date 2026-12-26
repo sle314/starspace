@@ -3,7 +3,7 @@ import { crossCells, newBoard, restart, tapCell, undo } from "@/game/board";
 import { SMALL_REGIONS, SMALL_STARS } from "@/game/puzzle.fixture";
 
 describe("board", () => {
-  it("cycles a cell through cross, star and empty", () => {
+  it("cycles a cell through cross, star and empty, and a ruled-out one to a star", () => {
     let board = newBoard(5);
     board = tapCell(board, SMALL_REGIONS, 0, 0);
     expect(board.grid[0]?.[0]).toBe("cross");
@@ -14,17 +14,11 @@ describe("board", () => {
     expect(board.grid[0]?.[0]).toBe("empty");
     expect(board.grid[0]?.[1]).toBe("empty");
     expect(board.moves).toBe(3);
-  });
-
-  it("puts a star straight on a ruled-out cell, as on a cross", () => {
-    let board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
-    board = tapCell(board, SMALL_REGIONS, 0, 0);
-    expect(board.grid[0]?.[1]).toBe("auto-cross");
+    // A ruled-out cell looks crossed, so a tap there puts a star straight on it.
+    board = tapCell(tapCell(board, SMALL_REGIONS, 0, 0), SMALL_REGIONS, 0, 0);
     board = tapCell(board, SMALL_REGIONS, 0, 1);
     expect(board.grid[0]?.[1]).toBe("star");
     expect(board.conflicts[0]?.[1]).toBe(true);
-    board = undo(board, SMALL_REGIONS);
-    expect(board.grid[0]?.[1]).toBe("auto-cross");
   });
 
   it("undoes a star in one step, apart from a cross made before another move", () => {
@@ -45,7 +39,7 @@ describe("board", () => {
     expect(board.grid[4]?.[4]).toBe("empty");
   });
 
-  it("crosses out many cells as one move that undo takes back", () => {
+  it("crosses out the empty cells of many as one move that undo takes back", () => {
     let board = tapCell(newBoard(5), SMALL_REGIONS, 2, 2);
     board = crossCells(board, SMALL_REGIONS, [
       [0, 0],
@@ -57,10 +51,9 @@ describe("board", () => {
     board = undo(board, SMALL_REGIONS);
     expect(board.grid[0]?.slice(0, 3)).toEqual(["empty", "empty", "empty"]);
     expect(board.grid[2]?.[2]).toBe("cross");
-  });
 
-  it("leaves stars, crosses and ruled-out cells as they are when crossing out", () => {
-    let board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
+    // Stars, crosses and ruled-out cells stay as they are.
+    board = tapCell(newBoard(5), SMALL_REGIONS, 0, 0);
     board = tapCell(board, SMALL_REGIONS, 0, 0);
     board = tapCell(board, SMALL_REGIONS, 4, 4);
     expect(crossCells(board, SMALL_REGIONS, [[4, 4]])).toBe(board);

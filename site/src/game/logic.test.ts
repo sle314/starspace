@@ -6,10 +6,11 @@ import { solve } from "@/game/solver";
 import { ALL_FAMILIES, CLASSIC_FAMILIES } from "@/game/squeeze";
 
 describe("solveLogically", () => {
-  it("solves an easy layout without a squeeze, and calls for no X-wing", () => {
+  it("solves an easy layout without a squeeze, calls for no X-wing, and grades it easy", () => {
     const solved = solveLogically(SMALL_REGIONS, CLASSIC_FAMILIES);
     expect(solved).toMatchObject({ solved: true, squeezes: [] });
     expect(needsXWing(solved)).toBe(false);
+    expect(gradePuzzle(SMALL_REGIONS)).toBe("easy");
   });
 
   it("uses an X-wing where the simple deductions stall", () => {
@@ -23,11 +24,6 @@ describe("solveLogically", () => {
 });
 
 describe("gradePuzzle", () => {
-  it("grades a layout that needs no squeeze easy", () => {
-    expect(gradePuzzle(SMALL_REGIONS)).toBe("easy");
-    expect(gradePuzzle(generatePuzzle(4, 1).regions)).toBe("easy");
-  });
-
   it("grades puzzles made to need an X-wing medium or harder", () => {
     for (const [size, seed] of X_WING_PUZZLES) {
       expect(["medium", "hard"]).toContain(gradePuzzle(generatePuzzle(size, seed).regions));

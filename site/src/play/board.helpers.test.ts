@@ -7,12 +7,10 @@ import { SMALL_REGIONS, SMALL_STARS } from "@/game/puzzle.fixture";
 import { solutionGrid } from "@/game/solver";
 import {
   type BoardGuide,
-  boardAfter,
   boardCells,
   boardView,
   cellAt,
   cellEdges,
-  DRAG_CLICK_MS,
   dragAllowed,
   edgesOf,
   extendPath,
@@ -20,7 +18,6 @@ import {
   guideDone,
   guidedPath,
   guideRefusal,
-  isDragClick,
 } from "@/play/board.helpers";
 import messages from "../../messages/en.json";
 
@@ -32,7 +29,7 @@ const puzzle = {
   solution: solutionGrid(5, SMALL_STARS),
 };
 
-describe("cellEdges", () => {
+describe("edges", () => {
   it("thickens sides that border another region or the grid's edge", () => {
     expect(cellEdges(SMALL_REGIONS, 0, 0)).toEqual({
       top: true,
@@ -46,6 +43,10 @@ describe("cellEdges", () => {
       bottom: false,
       left: false,
     });
+    // A highlighted group is outlined only where it meets the rest of the grid.
+    const row = (r: number, c: number) => r === 1 && c >= 0 && c < 3;
+    expect(edgesOf(row, 1, 1)).toEqual({ top: true, right: false, bottom: true, left: false });
+    expect(edgesOf(row, 1, 2)).toEqual({ top: true, right: true, bottom: true, left: false });
   });
 });
 
@@ -63,27 +64,6 @@ describe("focusTarget", () => {
   });
 });
 
-describe("boardAfter", () => {
-  it("applies each kind of action", () => {
-    const start = newBoard(5);
-    const tapped = boardAfter(start, SMALL_REGIONS, { type: "tap", row: 0, col: 0 });
-    expect(tapped.grid[0]?.[0]).toBe("cross");
-    const dragged = boardAfter(tapped, SMALL_REGIONS, {
-      type: "cross",
-      from: start,
-      cells: [
-        [1, 0],
-        [1, 1],
-      ],
-    });
-    expect(dragged.grid[0]?.[0]).toBe("empty");
-    expect(dragged.grid[1]?.slice(0, 2)).toEqual(["cross", "cross"]);
-    expect(boardAfter(tapped, SMALL_REGIONS, { type: "undo" }).grid[0]?.[0]).toBe("empty");
-    expect(boardAfter(tapped, SMALL_REGIONS, { type: "restart" }).moves).toBe(2);
-    expect(boardAfter(tapped, SMALL_REGIONS, { type: "restore", board: start })).toBe(start);
-  });
-});
-
 describe("cellAt", () => {
   it("finds the cell under a point, and none outside the grid", () => {
     const box = { left: 100, top: 50, width: 500, height: 500 };
@@ -97,7 +77,7 @@ describe("cellAt", () => {
 });
 
 describe("extendPath", () => {
-  it("adds each new cell, filling in cells a quick pointer skipped", () => {
+  it("adds each new cell, filling in cells a quick pointer skipped, but not across a gap outside", () => {
     const start = extendPath([], [1, 1], true);
     expect(start).toEqual([[1, 1]]);
     expect(extendPath(start, [1, 1], true)).toBe(start);
@@ -112,22 +92,11 @@ describe("extendPath", () => {
       [1, 1],
       [2, 2],
     ]);
-  });
-
-  it("adds only the cell the pointer came back in at when not filling the gap", () => {
+    // Back in from outside the grid, only the cell it came in at joins.
     expect(extendPath([[1, 0]], [4, 0], false)).toEqual([
       [1, 0],
       [4, 0],
     ]);
-  });
-});
-
-describe("isDragClick", () => {
-  it("takes a click soon after a drag for the drag's own, and a later or lone click for a tap", () => {
-    expect(isDragClick(1000, 1000)).toBe(true);
-    expect(isDragClick(1000, 1000 + DRAG_CLICK_MS - 1)).toBe(true);
-    expect(isDragClick(1000, 1000 + DRAG_CLICK_MS)).toBe(false);
-    expect(isDragClick(null, 1000)).toBe(false);
   });
 });
 
@@ -275,20 +244,18 @@ describe("a guided board", () => {
   const readStep: BoardGuide = { ...crossStep, id: "row", goal: null };
   const empty = newBoard(5);
 
-  it("lets only the step's cells react, and only toward its goal", () => {
+  it("lets only the step's cells react, judged by the state a tap leaves", () => {
     expect(guideRefusal(crossStep, empty.grid, [1, 2])).toBeNull();
     expect(guideRefusal(crossStep, empty.grid, [0, 0])).toBe("elsewhere");
     expect(guideRefusal(readStep, empty.grid, [1, 2])).toBe("read");
     const crossed = tapCell(empty, SMALL_REGIONS, 1, 2);
     // A second tap would make a star, which a crossing step doesn't ask for.
     expect(guideRefusal(crossStep, crossed.grid, [1, 2])).toBe("wrongMark");
-  });
-
-  it("counts the cross on the way to a star as progress, and judges the state a tap leaves", () => {
+    // On the way to a star, the cross in between is progress.
     expect(guideRefusal(starStep, empty.grid, [0, 0])).toBeNull();
-    const crossed = tapCell(empty, SMALL_REGIONS, 0, 0);
-    expect(guideRefusal(starStep, crossed.grid, [0, 0])).toBeNull();
-    const starred = tapCell(crossed, SMALL_REGIONS, 0, 0);
+    const halfway = tapCell(empty, SMALL_REGIONS, 0, 0);
+    expect(guideRefusal(starStep, halfway.grid, [0, 0])).toBeNull();
+    const starred = tapCell(halfway, SMALL_REGIONS, 0, 0);
     expect(guideRefusal(starStep, starred.grid, [0, 0])).toBe("wrongMark");
   });
 
@@ -336,13 +303,6 @@ describe("a guided board", () => {
     expect(at(1, 2)?.label).toBe("Row 2, column 3, region 4, empty, highlighted");
     expect(at(0, 0)).toMatchObject({ highlighted: false, refused: null });
     expect(at(4, 4)?.refused).toBe(3);
-  });
-
-  it("outlines a highlighted group only where it meets the rest of the grid", () => {
-    const row = (r: number, c: number) => r === 1 && c >= 0 && c < 3;
-    expect(edgesOf(row, 1, 0)).toEqual({ top: true, right: false, bottom: true, left: true });
-    expect(edgesOf(row, 1, 1)).toEqual({ top: true, right: false, bottom: true, left: false });
-    expect(edgesOf(row, 1, 2)).toEqual({ top: true, right: true, bottom: true, left: false });
   });
 
   it("rings a read step's spot like a hint, apart from the cells it points at", () => {

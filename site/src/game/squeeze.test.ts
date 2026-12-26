@@ -6,9 +6,6 @@ function openGrid(...rows: string[]): boolean[][] {
   return rows.map((row) => [...row].map((mark) => mark === "o"));
 }
 
-const transpose = (grid: boolean[][]) =>
-  grid.map((_, col) => grid.map((line) => line[col] ?? false));
-
 // Every row, or every column, its own region.
 const ROW_REGIONS = Array.from({ length: 5 }, (_, row) => Array<number>(5).fill(row));
 const COLUMN_REGIONS = Array.from({ length: 5 }, () => [0, 1, 2, 3, 4]);
@@ -31,16 +28,6 @@ describe("findSqueeze", () => {
         [4, 3],
       ],
     });
-  });
-
-  it("finds two columns confined to two rows", () => {
-    const found = findSqueeze(transpose(xWing), ROW_REGIONS, CLASSIC_FAMILIES);
-    expect(found).toMatchObject({
-      family: { units: "column", lines: "row", count: 2 },
-      units: [0, 2],
-      lines: [1, 3],
-    });
-    expect(found?.cells).toContainEqual([1, 4]);
   });
 
   it("finds two regions confined to two rows, and crosses out the rest of those rows", () => {

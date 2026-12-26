@@ -551,15 +551,14 @@ test("an unknown address shows the not-found page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: messages.notFound.title })).toBeVisible();
 });
 
-test("every page sends a content security policy", async ({ page }) => {
+test("pages send the security headers, and the first Tab offers to skip to the content", async ({
+  page,
+}) => {
   const response = await page.goto("/");
   expect(response?.headers()["content-security-policy"]).toContain("object-src 'none'");
   expect(response?.headers()["permissions-policy"]).toContain("camera=()");
   expect(response?.headers()["cross-origin-opener-policy"]).toBe("same-origin");
-});
 
-test("the first Tab shows a link that skips to the page's content", async ({ page }) => {
-  await page.goto("/");
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: messages.site.skipToContent });
   await expect(skip).toBeFocused();
