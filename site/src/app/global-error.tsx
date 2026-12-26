@@ -8,7 +8,7 @@ import {
   GlobalRetryButton,
   ProblemText,
 } from "@/layout/root.style";
-import { themeScript } from "@/layout/theme";
+import { ThemeScript } from "@/layout/theme-script";
 import { useGlobalError } from "@/layout/use-global-error";
 import text from "../../messages/en/error.json";
 import "./globals.css";
@@ -22,8 +22,7 @@ export default function GlobalError({ retry }: { retry: () => void }) {
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
-        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a constant script, no user input */}
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <ThemeScript />
       </head>
       <GlobalErrorBody>
         <title>{text.title}</title>

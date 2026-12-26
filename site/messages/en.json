@@ -4,7 +4,7 @@
     "description": "A logic puzzle: put one star in every row, column and coloured region, with no two stars touching."
   },
   "theme": {
-    "toggle": "Change theme: {current}",
+    "toggle": "Change theme: {current, select, light {Light theme} dark {Dark theme} other {System theme}}",
     "system": "System theme",
     "light": "Light theme",
     "dark": "Dark theme"

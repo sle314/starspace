@@ -9,18 +9,7 @@ export async function SiteHeader() {
       <SiteHeaderRow>
         <SiteNameLink href="/">{t("site.name")}</SiteNameLink>
         <HeaderLink href="/learn">{t("learn.link")}</HeaderLink>
-        <ThemeToggle
-          labels={{
-            system: t("theme.system"),
-            light: t("theme.light"),
-            dark: t("theme.dark"),
-          }}
-          toggleLabels={{
-            system: t("theme.toggle", { current: t("theme.system") }),
-            light: t("theme.toggle", { current: t("theme.light") }),
-            dark: t("theme.toggle", { current: t("theme.dark") }),
-          }}
-        />
+        <ThemeToggle />
       </SiteHeaderRow>
     </SiteHeaderBar>
   );
