@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
 import { LESSON_STEPS } from "../src/learn/lesson-steps";
-import { cell } from "./cells";
+import { cell, cellState, centre, drag, expectCell } from "./cells";
 import { expect, test } from "./csp";
 
 const next = (page: Page) => page.getByRole("button", { name: messages.learn.next });
@@ -42,7 +42,7 @@ test("the lesson can be gone through from the keyboard alone", async ({ page }) 
   // The controls: the focus lands on each step's first highlighted cell.
   await expect(progress(page, 5)).toBeVisible();
   await expect(cell(page, 1, 1)).toBeFocused();
-  await expect(cell(page, 1, 1)).toHaveAccessibleName(/, empty, highlighted$/);
+  await expectCell(cell(page, 1, 1), "empty", "highlighted");
   await page.keyboard.press("Enter");
   await expect(progress(page, 6)).toBeVisible();
   await expect(cell(page, 2, 3)).toBeFocused();
@@ -65,7 +65,7 @@ test("the lesson can be gone through from the keyboard alone", async ({ page }) 
   await expect(progress(page, 9)).toBeVisible();
   await expect(next(page)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(cell(page, 2, 2)).toHaveAccessibleName(/, crossed out$/);
+  await expectCell(cell(page, 2, 2), "cross");
   await expect(progress(page, 10)).toBeVisible();
   await expect(cell(page, 1, 6)).toBeFocused();
   await page.keyboard.press("Enter");
@@ -84,14 +84,14 @@ test("the lesson can be gone through from the keyboard alone", async ({ page }) 
   await expect(page.getByText("4 stars to go", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: messages.board.hint, exact: true }).click();
   await expect(page.getByText(/Put a star there\.$/)).toBeVisible();
-  await markWithEnter(cell(page, 2, 6), /, star$/);
+  await markWithEnter(cell(page, 2, 6), cellState("star"));
   await expect(page.getByText("3 stars to go", { exact: false })).toBeVisible();
   for (const [row, col] of [
     [3, 1],
     [5, 2],
     [6, 4],
   ] as const) {
-    await markWithEnter(cell(page, row, col), /, star$/);
+    await markWithEnter(cell(page, row, col), cellState("star"));
   }
   await expect(page.getByText(messages.learn.doneTitle)).toBeVisible();
   // The solved board no longer reacts, so the focus moves on to the way out.
@@ -99,8 +99,8 @@ test("the lesson can be gone through from the keyboard alone", async ({ page }) 
   await expect(page.getByRole("link", { name: messages.learn.play })).toHaveAttribute("href", "/");
   await page.getByRole("button", { name: messages.learn.again }).click();
   await expect(progress(page, 1)).toBeVisible();
-  await expect(cell(page, 1, 1)).toHaveAccessibleName(/, empty, highlighted$/);
-  await expect(cell(page, 4, 5)).toHaveAccessibleName(/, empty$/);
+  await expectCell(cell(page, 1, 1), "empty", "highlighted");
+  await expectCell(cell(page, 4, 5), "empty");
 });
 
 test("a tap the step doesn't ask for is refused, says why and leaves no mark", async ({ page }) => {
@@ -109,7 +109,7 @@ test("a tap the step doesn't ask for is refused, says why and leaves no mark", a
   const gridBefore = await settledBox(grid);
   await cell(page, 3, 3).click();
   await expect(page.getByText(messages.learn.refused.read)).toBeVisible();
-  await expect(cell(page, 3, 3)).toHaveAccessibleName(/, empty$/);
+  await expectCell(cell(page, 3, 3), "empty");
   // The reason takes room kept for it, so the grid stays where it was.
   expect(await settledBox(grid)).toEqual(gridBefore);
   // Each refusal shakes the cell again, by switching between two names for the shake.
@@ -125,7 +125,7 @@ test("a tap the step doesn't ask for is refused, says why and leaves no mark", a
   await expect(progress(page, 5)).toBeVisible();
   await cell(page, 3, 3).click();
   await expect(page.getByText("This step is about the cell with the bright ring.")).toBeVisible();
-  await expect(cell(page, 3, 3)).toHaveAccessibleName(/, empty$/);
+  await expectCell(cell(page, 3, 3), "empty");
   await cell(page, 1, 1).click();
 
   // On the drag step a second tap would make a star, which it doesn't ask for.
@@ -133,14 +133,14 @@ test("a tap the step doesn't ask for is refused, says why and leaves no mark", a
   await cell(page, 2, 3).click();
   await cell(page, 2, 3).click();
   await expect(page.getByText(messages.learn.refused.crossOnly)).toBeVisible();
-  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out, highlighted$/);
+  await expectCell(cell(page, 2, 3), "cross", "highlighted");
 
   // Back puts back the board the previous step began with, and keeps the focus.
   const back = page.getByRole("button", { name: messages.learn.back });
   await back.click();
   await expect(progress(page, 5)).toBeVisible();
-  await expect(cell(page, 1, 1)).toHaveAccessibleName(/, empty, highlighted$/);
-  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, empty$/);
+  await expectCell(cell(page, 1, 1), "empty", "highlighted");
+  await expectCell(cell(page, 2, 3), "empty");
   await expect(back).toBeFocused();
   for (let step = 4; step >= 1; step--) {
     await page.keyboard.press("Enter");
@@ -157,36 +157,21 @@ test("a drag across the highlighted cells crosses out only those", {
   for (let step = 1; step <= 4; step++) await next(page).click();
   await cell(page, 1, 1).click();
   await expect(progress(page, 6)).toBeVisible();
-  const centre = async (row: number, col: number) => {
-    const box = await cell(page, row, col).boundingBox();
-    if (!box) throw new Error("cell_not_on_screen");
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  };
   // A press that slides only over cells without the ring marks nothing, and says why.
-  const elsewhere = await centre(3, 1);
-  const beside = await centre(3, 2);
-  await page.mouse.move(elsewhere.x, elsewhere.y);
-  await page.mouse.down();
-  await page.mouse.move(beside.x, beside.y, { steps: 4 });
-  await page.mouse.up();
+  await drag(page, await centre(page, 3, 1), await centre(page, 3, 2));
   await expect(
     page.getByText("This step is about the 3 cells with the bright ring. Tap one of those."),
   ).toBeVisible();
-  await expect(cell(page, 3, 1)).toHaveAccessibleName(/, empty$/);
-  await expect(cell(page, 3, 2)).toHaveAccessibleName(/, empty$/);
+  await expectCell(cell(page, 3, 1), "empty");
+  await expectCell(cell(page, 3, 2), "empty");
 
-  const from = await centre(2, 2);
-  const to = await centre(2, 6);
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(to.x, to.y, { steps: 8 });
-  await page.mouse.up();
+  await drag(page, await centre(page, 2, 2), await centre(page, 2, 4), await centre(page, 2, 6));
   await expect(progress(page, 7)).toBeVisible();
   for (const col of [3, 4, 5]) {
-    await expect(cell(page, 2, col)).toHaveAccessibleName(/, crossed out$/);
+    await expectCell(cell(page, 2, col), "cross");
   }
-  await expect(cell(page, 2, 2)).toHaveAccessibleName(/, empty$/);
-  await expect(cell(page, 2, 6)).toHaveAccessibleName(/, empty$/);
+  await expectCell(cell(page, 2, 2), "empty");
+  await expectCell(cell(page, 2, 6), "empty");
 });
 
 test.describe("on a phone", () => {

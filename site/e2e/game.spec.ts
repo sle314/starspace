@@ -4,7 +4,7 @@ import { generatePuzzle } from "../src/game/generator";
 import type { Puzzle } from "../src/game/puzzle";
 import { titleLevel } from "../src/play/board.helpers";
 import { requestedPuzzle } from "../src/play/game.helpers";
-import { cell } from "./cells";
+import { allCells, cell, centre, drag, expectCell, type Point } from "./cells";
 import { expect, flushAndClose, test, watchCspViolations } from "./csp";
 
 /** The board's heading: a puzzle that settled near its level is titled with the grade it got. */
@@ -41,23 +41,23 @@ test("a new puzzle can be made, and a cell cycles through cross, star and clear"
   // Medium is the level until the player picks another.
   await expect(page).toHaveURL(/\?size=6&level=medium&seed=\d+$/);
   await expectBoardOfAddress(page);
-  await expect(page.getByRole("button", { name: /^Row \d+, column \d+, / })).toHaveCount(36);
+  await expect(allCells(page)).toHaveCount(36);
 
   const first = cell(page, 1, 1);
-  await expect(first).toHaveAccessibleName(/, empty$/);
+  await expectCell(first, "empty");
   await first.click();
-  await expect(first).toHaveAccessibleName(/, crossed out$/);
+  await expectCell(first, "cross");
   await first.click();
-  await expect(first).toHaveAccessibleName(/, star$/);
-  await expect(cell(page, 1, 2)).toHaveAccessibleName(/, ruled out$/);
+  await expectCell(first, "star");
+  await expectCell(cell(page, 1, 2), "autoCross");
   // A ruled-out cell looks crossed, so a tap puts a star there, as on a cross.
   await cell(page, 1, 2).click();
-  await expect(cell(page, 1, 2)).toHaveAccessibleName(/, star breaking a rule$/);
+  await expectCell(cell(page, 1, 2), "conflict");
   await cell(page, 1, 2).click();
-  await expect(cell(page, 1, 2)).toHaveAccessibleName(/, ruled out$/);
+  await expectCell(cell(page, 1, 2), "autoCross");
   await first.click();
-  await expect(first).toHaveAccessibleName(/, empty$/);
-  await expect(cell(page, 1, 2)).toHaveAccessibleName(/, empty$/);
+  await expectCell(first, "empty");
+  await expectCell(cell(page, 1, 2), "empty");
   await expect(page.getByText("5 moves")).toBeVisible();
 
   await page.getByRole("button", { name: messages.board.hint }).click();
@@ -110,23 +110,23 @@ test("a board can be played from the keyboard, with undo and start over", async 
   const target = cell(page, 2, 2);
   await expect(target).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(target).toHaveAccessibleName(/, crossed out$/);
+  await expectCell(target, "cross");
   await page.keyboard.press("Space");
-  await expect(target).toHaveAccessibleName(/, star$/);
+  await expectCell(target, "star");
   await page.keyboard.press("End");
   await expect(cell(page, 2, 6)).toBeFocused();
 
   // A cross and the star on top of it are one step back.
   await page.getByRole("button", { name: messages.board.undo }).click();
-  await expect(target).toHaveAccessibleName(/, empty$/);
+  await expectCell(target, "empty");
 
   await target.press("Enter");
   await target.press("Enter");
-  await expect(target).toHaveAccessibleName(/, star$/);
+  await expectCell(target, "star");
   await page.getByRole("button", { name: messages.board.restart }).click();
-  await expect(target).toHaveAccessibleName(/, empty$/);
+  await expectCell(target, "empty");
   await page.getByRole("button", { name: messages.board.undo }).click();
-  await expect(target).toHaveAccessibleName(/, star$/);
+  await expectCell(target, "star");
   await expect(page.getByText("7 moves")).toBeVisible();
 
   // The site's name links to "/", which leaves the puzzle for the menu.
@@ -134,13 +134,6 @@ test("a board can be played from the keyboard, with undo and start over", async 
   await expect(page.getByRole("heading", { name: messages.menu.title })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
 });
-
-/** The middle of a cell on screen, for pointer input. */
-async function centre(page: Page, row: number, col: number) {
-  const box = await cell(page, row, col).boundingBox();
-  if (!box) throw new Error("cell_not_on_screen");
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
 
 test("dragging crosses out the cells passed, as one move undo takes back", {
   tag: "@cross-browser",
@@ -170,34 +163,29 @@ test("dragging crosses out the cells passed, as one move undo takes back", {
   const passed = [cell(page, 2, 1), cell(page, 2, 2), cell(page, 2, 3)];
   const jumped = [cell(page, 3, 3), cell(page, 4, 3)];
   for (const crossed of [...passed, ...jumped]) {
-    await expect(crossed).toHaveAccessibleName(/, crossed out$/);
+    await expectCell(crossed, "cross");
   }
-  await expect(cell(page, 2, 4)).toHaveAccessibleName(/, empty$/);
+  await expectCell(cell(page, 2, 4), "empty");
   await expect(page.getByText("1 move", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: messages.board.undo }).click();
   for (const crossed of [...passed, ...jumped]) {
-    await expect(crossed).toHaveAccessibleName(/, empty$/);
+    await expectCell(crossed, "empty");
   }
 
   // A press taken straight off the board's left edge and let go there ends: moving back over
   // the board paints nothing, nor does a later press that begins off the board.
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x - 80, from.y, { steps: 4 });
-  await page.mouse.up();
+  const leftOf = (point: Point) => ({ x: point.x - 80, y: point.y });
+  await drag(page, from, leftOf(from));
   await page.mouse.move(via.x, via.y, { steps: 4 });
-  for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x - 80, from.y, { steps: 4 });
-  await page.mouse.up();
+  for (const crossed of passed) await expectCell(crossed, "empty");
+  await drag(page, from, leftOf(from));
   await cell(page, 5, 5).press("Enter");
   await page.mouse.down();
   await page.mouse.move(via.x, via.y, { steps: 4 });
   await page.mouse.up();
-  for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
-  await expect(cell(page, 5, 5)).toHaveAccessibleName(/, crossed out$/);
+  for (const crossed of passed) await expectCell(crossed, "empty");
+  await expectCell(cell(page, 5, 5), "cross");
   await expect(page.getByText("3 moves", { exact: true })).toBeVisible();
 
   // A second finger (a pinch) or a cancelled press takes the drag back, as no move.
@@ -206,7 +194,7 @@ test("dragging crosses out the cells passed, as one move undo takes back", {
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(via.x, via.y, { steps: 4 });
-    await expect(cell(page, 2, 2)).toHaveAccessibleName(/, crossed out$/);
+    await expectCell(cell(page, 2, 2), "cross");
     await grid.evaluate(
       (element, { kind, point }) => {
         if (kind === "secondFinger") {
@@ -219,7 +207,7 @@ test("dragging crosses out the cells passed, as one move undo takes back", {
       },
       { kind: interrupt, point: to },
     );
-    for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
+    for (const crossed of passed) await expectCell(crossed, "empty");
     await page.mouse.up();
     await expect(page.getByText("3 moves", { exact: true })).toBeVisible();
   }
@@ -242,41 +230,29 @@ test("dragging crosses out the cells passed, as one move undo takes back", {
     }, milliseconds);
   const dragAndClick = async (milliseconds: number) => {
     const late = await clickAfterRelease(milliseconds);
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(via.x, via.y, { steps: 4 });
-    await page.mouse.up();
+    await drag(page, from, via);
     await late.evaluate(({ clicked }) => clicked);
   };
   await dragAndClick(100);
-  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out$/);
+  await expectCell(cell(page, 2, 3), "cross");
   await page.getByRole("button", { name: messages.board.undo }).click();
-  for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
+  for (const crossed of passed) await expectCell(crossed, "empty");
   await dragAndClick(600);
-  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, star$/);
+  await expectCell(cell(page, 2, 3), "star");
   await page.getByRole("button", { name: messages.board.undo }).click();
   await page.getByRole("button", { name: messages.board.undo }).click();
-  for (const crossed of passed) await expect(crossed).toHaveAccessibleName(/, empty$/);
+  for (const crossed of passed) await expectCell(crossed, "empty");
 
   // A drag that leaves the board and comes back elsewhere crosses only what it passes over
   // the board, not a line across the gap.
-  const leftOf = (point: { x: number; y: number }) => ({ x: point.x - 80, y: point.y });
   const back = await centre(page, 5, 1);
   const beside = await centre(page, 5, 2);
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(via.x, via.y, { steps: 4 });
-  await page.mouse.move(from.x, from.y, { steps: 4 });
-  await page.mouse.move(leftOf(from).x, leftOf(from).y, { steps: 4 });
-  await page.mouse.move(leftOf(back).x, leftOf(back).y, { steps: 4 });
-  await page.mouse.move(back.x, back.y, { steps: 4 });
-  await page.mouse.move(beside.x, beside.y, { steps: 4 });
-  await page.mouse.up();
+  await drag(page, from, via, from, leftOf(from), leftOf(back), back, beside);
   for (const crossed of [...passed, cell(page, 5, 1), cell(page, 5, 2)]) {
-    await expect(crossed).toHaveAccessibleName(/, crossed out$/);
+    await expectCell(crossed, "cross");
   }
-  await expect(cell(page, 3, 1)).toHaveAccessibleName(/, empty$/);
-  await expect(cell(page, 4, 1)).toHaveAccessibleName(/, empty$/);
+  await expectCell(cell(page, 3, 1), "empty");
+  await expectCell(cell(page, 4, 1), "empty");
   await page.getByRole("button", { name: messages.board.undo }).click();
 
   // A move made while the press is held (here, from the keyboard) ends the drag and stays.
@@ -286,13 +262,13 @@ test("dragging crosses out the cells passed, as one move undo takes back", {
   await page.keyboard.press("Enter");
   await page.mouse.move(via.x, via.y, { steps: 4 });
   await page.mouse.up();
-  await expect(cell(page, 2, 1)).toHaveAccessibleName(/, star$/);
-  await expect(cell(page, 2, 2)).toHaveAccessibleName(/, ruled out$/);
+  await expectCell(cell(page, 2, 1), "star");
+  await expectCell(cell(page, 2, 2), "autoCross");
   await page.getByRole("button", { name: messages.board.undo }).click();
 
   // A plain click still cycles the cell it lands on.
   await cell(page, 2, 3).click();
-  await expect(cell(page, 2, 3)).toHaveAccessibleName(/, crossed out$/);
+  await expectCell(cell(page, 2, 3), "cross");
 });
 
 test.describe("with motion reduced, so no cross is caught mid-animation", () => {
@@ -307,8 +283,8 @@ test.describe("with motion reduced, so no cross is caught mid-animation", () => 
     await cell(page, 1, 1).click();
     await cell(page, 1, 1).click();
     const ruledOut = cell(page, 1, 2);
-    await expect(own).toHaveAccessibleName(/, crossed out$/);
-    await expect(ruledOut).toHaveAccessibleName(/, ruled out$/);
+    await expectCell(own, "cross");
+    await expectCell(ruledOut, "autoCross");
     const look = (button: typeof own) =>
       button.locator("svg").evaluate(async (mark) => {
         // Reduced motion still runs each animation, for a moment, to its last frame.
@@ -335,12 +311,9 @@ test.describe("with motion reduced, so no cross is caught mid-animation", () => 
     // So do a cross a drag made, and a cross under the pointer.
     const dragFrom = await centre(page, 6, 2);
     const dragTo = await centre(page, 6, 4);
-    await page.mouse.move(dragFrom.x, dragFrom.y);
-    await page.mouse.down();
-    await page.mouse.move(dragTo.x, dragTo.y, { steps: 4 });
-    await page.mouse.up();
+    await drag(page, dragFrom, dragTo);
     const dragged = cell(page, 6, 3);
-    await expect(dragged).toHaveAccessibleName(/, crossed out$/);
+    await expectCell(dragged, "cross");
     const { width: _draggedWidth, height: _draggedHeight, ...draggedStyle } = await look(dragged);
     expect(draggedStyle).toEqual(ownStyle);
     await own.hover();
@@ -360,7 +333,7 @@ test.describe("with motion reduced, so no cross is caught mid-animation", () => 
     const tab = await phone.newPage();
     await tab.goto("/?size=6&seed=2024");
     await cell(tab, 6, 6).tap();
-    await expect(cell(tab, 6, 6)).toHaveAccessibleName(/, crossed out$/);
+    await expectCell(cell(tab, 6, 6), "cross");
     const { width: _phoneWidth, height: _phoneHeight, ...phoneStyle } = await look(cell(tab, 6, 6));
     expect(phoneStyle).toEqual(ownStyle);
     await flushAndClose(phone);
@@ -392,9 +365,9 @@ test.describe("on a touch screen", () => {
     }
     await touch("touchEnd", []);
     for (let col = 1; col <= 4; col++) {
-      await expect(cell(page, 2, col)).toHaveAccessibleName(/, crossed out$/);
+      await expectCell(cell(page, 2, col), "cross");
     }
-    await expect(cell(page, 2, 5)).toHaveAccessibleName(/, empty$/);
+    await expectCell(cell(page, 2, 5), "empty");
     await expect(page.getByText("1 move", { exact: true })).toBeVisible();
   });
 });
