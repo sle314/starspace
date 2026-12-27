@@ -37,6 +37,16 @@ pnpm dev            # http://localhost:3000
 
 After cloning, `uvx prek install` sets up the commit and push hooks.
 
+## Icons
+
+`site/src/app/icon.svg` is the site's mark, the icon modern browsers show. After changing it,
+`python3 -I scripts/app-icon.py` draws `favicon.ico` (for browsers without SVG icons) and
+`apple-icon.png` (home screens, the tile filling the square) from it. It reads flat shapes only:
+`rect` (with `rx`), `circle`, `ellipse` and `polygon`, each with its own `#rgb` or `#rrggbb` fill
+and an optional `opacity` or `fill-opacity`, in plain numbers; it stops at a group, transform,
+stroke or style rather than draw it wrong. The first shape is the tile, which the home-screen
+icon stretches to fill its square.
+
 ## Deploy
 
 A push to `main` runs the checks, then `.github/workflows/deploy.yml` builds on Vercel and

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Starspace</title>
+  <rect width="32" height="32" rx="7" fill="#0a080c" />
+  <rect x="5" y="5" width="10.5" height="10.5" rx="2" fill="#7880c2" />
+  <rect x="16.5" y="5" width="10.5" height="10.5" rx="2" fill="#d8b260" />
+  <rect x="5" y="16.5" width="10.5" height="10.5" rx="2" fill="#6e925a" />
+  <rect x="16.5" y="16.5" width="10.5" height="10.5" rx="2" fill="#b36672" />
+  <polygon points="21.75,18.05 22.69,20.66 25.46,20.74 23.27,22.44 24.04,25.11 21.75,23.55 19.46,25.11 20.23,22.44 18.04,20.74 20.81,20.66" fill="#ffffff" />
+</svg>
